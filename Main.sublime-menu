@@ -1,0 +1,16 @@
+[
+  { "id": "tools", "children": [
+    { "caption": "Wiremark", "children": [
+      { "caption": "Preview Beside Source", "command": "wiremark_open_preview" },
+      { "caption": "Open in Wiremark Editor", "command": "wiremark_open_in_editor" },
+      { "caption": "Copy online share link", "command": "wiremark_copy_editor_link" }
+    ] }
+  ] },
+  { "id": "preferences", "children": [
+    { "id": "package-settings", "children": [
+      { "caption": "Wiremark", "children": [
+        { "caption": "Settings", "command": "edit_settings", "args": { "base_file": "${packages}/Wiremark/Wiremark.sublime-settings" } }
+      ] }
+    ] }
+  ] }
+]

@@ -1,0 +1,4923 @@
+{
+  "version": "0.3.0",
+  "components": {
+    "Wireframe": {
+      "container": true,
+      "notes": "Frame root. Stack-like child layout (direction/spacing/padding). style=/sx= out of scope (ss.10).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "ref"
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "id"
+        },
+        "preset": {
+          "type": "enum",
+          "values": [
+            "mobile",
+            "landscape",
+            "portrait"
+          ]
+        },
+        "w": {
+          "type": "number"
+        },
+        "h": {
+          "type": "number"
+        },
+        "anchor": {
+          "type": "ref",
+          "aliases": [
+            "at"
+          ]
+        },
+        "visible": {
+          "type": "boolean",
+          "default": true
+        },
+        "filler": {
+          "type": "enum",
+          "values": [
+            "squiggle",
+            "lorem",
+            "blocks"
+          ]
+        },
+        "direction": {
+          "type": "enum",
+          "values": [
+            "row",
+            "row-reverse",
+            "column",
+            "column-reverse"
+          ],
+          "default": "column"
+        },
+        "spacing": {
+          "type": "number",
+          "default": 0,
+          "aliases": [
+            "gap"
+          ]
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "at": "anchor",
+        "gap": "spacing"
+      },
+      "keyless": [
+        {
+          "kind": "id",
+          "to": "id"
+        },
+        {
+          "kind": "preset",
+          "to": "preset"
+        },
+        {
+          "kind": "enum",
+          "to": "direction"
+        }
+      ]
+    },
+    "Stack": {
+      "container": true,
+      "notes": "Flex container; spacing*SPACING gap, optional divider/outline/elevation. Opaque paper base by default (opaque=false for a transparent stack).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "direction": {
+          "type": "enum",
+          "values": [
+            "row",
+            "row-reverse",
+            "column",
+            "column-reverse"
+          ],
+          "default": "column"
+        },
+        "spacing": {
+          "type": "number",
+          "default": 0,
+          "aliases": [
+            "gap"
+          ]
+        },
+        "divider": {
+          "type": "boolean",
+          "default": false
+        },
+        "elevation": {
+          "type": "number",
+          "default": 0
+        },
+        "outline": {
+          "type": "enum",
+          "values": [
+            "none",
+            "solid",
+            "dashed",
+            "dotted"
+          ],
+          "default": "none"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "gap": "spacing"
+      },
+      "keyless": [
+        {
+          "kind": "enum",
+          "to": "direction"
+        },
+        {
+          "kind": "enum",
+          "to": "outline"
+        }
+      ]
+    },
+    "Box": {
+      "container": true,
+      "notes": "Generic sized container; sizing is order-significant (ss.4). Opaque paper base by default (opaque=false for a transparent region); optional outline/elevation chrome over it.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "elevation": {
+          "type": "number",
+          "default": 0
+        },
+        "outline": {
+          "type": "enum",
+          "values": [
+            "none",
+            "solid",
+            "dashed",
+            "dotted"
+          ],
+          "default": "none"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "enum",
+          "to": "outline"
+        }
+      ]
+    },
+    "Grid": {
+      "container": true,
+      "notes": "Children flow into cells.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "columns": {
+          "type": "number",
+          "default": 12,
+          "aliases": [
+            "cols"
+          ]
+        },
+        "spacing": {
+          "type": "number",
+          "default": 0,
+          "aliases": [
+            "gap"
+          ]
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "cols": "columns",
+        "gap": "spacing"
+      },
+      "keyless": []
+    },
+    "Spacer": {
+      "container": false,
+      "notes": "Gap between siblings: sized = fixed, unsized = flexes to fill a sized/stretched Stack.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "Anchor": {
+      "container": false,
+      "notes": "Invisible named region a foreground frame composes into via anchor=#id.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "Divider": {
+      "container": false,
+      "notes": "Separator rule; orientation + dash variant, both keyless.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "orientation": {
+          "type": "enum",
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "solid",
+            "dashed",
+            "dotted"
+          ],
+          "default": "solid"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "enum",
+          "to": "orientation"
+        },
+        {
+          "kind": "enum",
+          "to": "variant"
+        }
+      ]
+    },
+    "Card": {
+      "container": true,
+      "notes": "Flattening rule (ss.5.3): with no Card* children, children live in an implicit CardContent.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "elevation": {
+          "type": "number",
+          "default": 1
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "CardHeader": {
+      "container": false,
+      "notes": "Card title region; icon/closeIcon are icon names -- known names draw real artwork, unknown ones the placeholder glyph (tasks/ICONS.md). closeIcon=\"none\" omits the trailing icon.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string",
+          "aliases": [
+            "label",
+            "text"
+          ]
+        },
+        "subheader": {
+          "type": "string",
+          "aliases": [
+            "subtext"
+          ]
+        },
+        "icon": {
+          "type": "icon",
+          "default": null
+        },
+        "closeIcon": {
+          "type": "icon",
+          "default": "Close"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "label": "title",
+        "text": "title",
+        "subtext": "subheader"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "title"
+        }
+      ]
+    },
+    "CardContent": {
+      "container": true,
+      "notes": "Body region of a card.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "CardActions": {
+      "container": true,
+      "notes": "Action button row of a card.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "AppBar": {
+      "container": true,
+      "notes": "Top app bar; usually wraps a Toolbar.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "regular",
+            "dense"
+          ],
+          "default": "regular"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "enum",
+          "to": "variant"
+        }
+      ]
+    },
+    "Toolbar": {
+      "container": true,
+      "notes": "",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "regular",
+            "dense"
+          ],
+          "default": "regular"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "enum",
+          "to": "variant"
+        }
+      ]
+    },
+    "AccordionHeader": {
+      "container": false,
+      "notes": "Sibling of AccordionBody; no Accordion parent. Default chevron is ExpandMore (collapsed) / ExpandLess (expanded); icon= overrides both states. Optional background/denseBackground tint (opaque base:true surface).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string",
+          "aliases": [
+            "label",
+            "text"
+          ]
+        },
+        "expanded": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "icon": {
+          "type": "icon"
+        },
+        "expandedIcon": {
+          "type": "icon",
+          "default": "ExpandLess"
+        },
+        "collapsedIcon": {
+          "type": "icon",
+          "default": "ExpandMore"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "label": "title",
+        "text": "title"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "title"
+        }
+      ]
+    },
+    "AccordionBody": {
+      "container": true,
+      "notes": "No Accordion parent: AccordionHeader/AccordionBody are siblings. Always rendered (no cross-element link to the header's expanded state); omit the body for a collapsed look.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "Drawer": {
+      "container": true,
+      "notes": "Nav panel. permanent/rail are in-flow (no pinning); overlay is out-of-flow and pins to a side (pinned at 100% perpendicular). pin (left|right|top|bottom, default left) is the single placement knob -- it implies the axis (left/right vertical, top/bottom horizontal), sets the docked side, the content-facing divider seam, and the 100% fill axis. divider = content-facing seam; background/denseBackground opaque-tint. In-flow drawers draw the seam only (no full box); the floating overlay variant is a bordered, shadowed sheet.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "permanent",
+            "overlay",
+            "rail"
+          ],
+          "default": "permanent"
+        },
+        "pin": {
+          "type": "enum",
+          "values": [
+            "left",
+            "right",
+            "top",
+            "bottom"
+          ],
+          "default": "left"
+        },
+        "divider": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "enum",
+          "to": "variant"
+        },
+        {
+          "kind": "enum",
+          "to": "pin"
+        },
+        {
+          "kind": "enum",
+          "to": "background"
+        }
+      ]
+    },
+    "Link": {
+      "container": false,
+      "notes": "Filler default \"link\". variant shares the Typography scale; underline=none suppresses the rule.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "underline": {
+          "type": "enum",
+          "values": [
+            "none",
+            "hover",
+            "always"
+          ],
+          "default": "always"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6",
+            "subtitle1",
+            "subtitle2",
+            "body1",
+            "body2",
+            "caption",
+            "overline",
+            "button"
+          ],
+          "default": "inherit"
+        },
+        "filler": {
+          "type": "enum",
+          "values": [
+            "squiggle",
+            "lorem",
+            "blocks"
+          ]
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "label"
+        },
+        {
+          "kind": "enum",
+          "to": "variant"
+        }
+      ]
+    },
+    "MenuItem": {
+      "container": false,
+      "notes": "Horizontal Menubar item, sized to its label (not a full-width row); selected -> hand-drawn hatch tint, disabled -> muted ink.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "selected": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "icon": {
+          "type": "icon"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "label"
+        }
+      ]
+    },
+    "Menubar": {
+      "container": true,
+      "notes": "Horizontal menu bar (File/Edit/View). Holds MenuItems in a row; draws a paper bar + bottom rule. No props per spec.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "Tabs": {
+      "container": true,
+      "notes": "orientation drives the axis (vertical -> col, else row). variant is best-effort: fullWidth/scrollable parse only (a parent cannot reflex children, no scroll in a static SVG).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "orientation": {
+          "type": "enum",
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "standard",
+            "scrollable",
+            "fullWidth"
+          ],
+          "default": "standard"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "enum",
+          "to": "orientation"
+        },
+        {
+          "kind": "enum",
+          "to": "variant"
+        }
+      ]
+    },
+    "Tab": {
+      "container": false,
+      "notes": "Filler default \"Tab\". No selected indicator -- spec has no selected prop; the baseline rule belongs to Tabs.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "label"
+        }
+      ]
+    },
+    "Breadcrumbs": {
+      "container": true,
+      "notes": "Row trail; keyless string separator (default \"/\") drawn centered in each inter-child gap.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "separator": {
+          "type": "string",
+          "default": "/"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "separator"
+        }
+      ]
+    },
+    "Stepper": {
+      "container": true,
+      "notes": "orientation drives the axis (vertical -> col, else row), like Tabs. Connector rules are drawn between consecutive Step boxes. Per FAMILIES Family 3, Step auto-numbering is impossible (a child cannot read its index from the parent), so connectors carry no numbers.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "orientation": {
+          "type": "enum",
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "enum",
+          "to": "orientation"
+        }
+      ]
+    },
+    "Step": {
+      "container": false,
+      "notes": "Implemented as a leaf (slice children:true dropped); cannot auto-number (engine fact 1) so the circle is a dot/check, not an index.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "active": {
+          "type": "boolean",
+          "default": false
+        },
+        "completed": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "label"
+        }
+      ]
+    },
+    "Pagination": {
+      "container": false,
+      "notes": "count page cells flanked by prev/next chevrons; page cell is tinted current.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "count": {
+          "type": "number",
+          "default": 1
+        },
+        "page": {
+          "type": "number",
+          "default": 1
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "BottomNavigation": {
+      "container": true,
+      "notes": "Bottom bar; holds BottomNavigationAction items that split its width equally. value/showLabels are parse-only: a parent prop cannot reach children in this engine (engine fact 1).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "value": {
+          "type": "string",
+          "aliases": [
+            "v",
+            "val"
+          ]
+        },
+        "showLabels": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "v": "value",
+        "val": "value"
+      },
+      "keyless": []
+    },
+    "BottomNavigationAction": {
+      "container": false,
+      "notes": "Bottom-nav destination leaf: flex:true so siblings split the bar width. icon= is an icon NAME (type:'icon', ICONS.md ss.3): known names render clean vectors via drawIcon, unknown/unset ones fall back to the iconGlyph placeholder. No text:true -- label is a fixed quoted literal, not filler. Always draws its label; the parent's showLabels/value cannot reach a child (engine fact 1).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "icon"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "label"
+        }
+      ]
+    },
+    "Typography": {
+      "container": false,
+      "notes": "Bare -> filler at the variant size (ss.6); variant + align are keyless enums, noWrap a keyless flag.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "h5",
+            "h6",
+            "subtitle1",
+            "subtitle2",
+            "body1",
+            "body2",
+            "caption",
+            "overline",
+            "button"
+          ],
+          "default": "body1"
+        },
+        "align": {
+          "type": "enum",
+          "values": [
+            "inherit",
+            "left",
+            "center",
+            "right",
+            "justify"
+          ],
+          "default": "inherit"
+        },
+        "noWrap": {
+          "type": "boolean",
+          "default": false
+        },
+        "filler": {
+          "type": "enum",
+          "values": [
+            "squiggle",
+            "lorem",
+            "blocks"
+          ]
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "label"
+        },
+        {
+          "kind": "enum",
+          "to": "variant"
+        },
+        {
+          "kind": "enum",
+          "to": "align"
+        }
+      ]
+    },
+    "Button": {
+      "container": false,
+      "notes": "Filled look = variant=contained. Label optional: an icon alone makes an icon button; a bare Button shows the \"Button\" placeholder.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "text",
+            "outlined",
+            "contained"
+          ],
+          "default": "text"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "default": "medium"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "startIcon": {
+          "type": "icon"
+        },
+        "endIcon": {
+          "type": "icon"
+        },
+        "fullWidth": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "label"
+        },
+        {
+          "kind": "enum",
+          "to": "variant"
+        },
+        {
+          "kind": "enum",
+          "to": "size"
+        },
+        {
+          "kind": "enum",
+          "to": "background"
+        }
+      ]
+    },
+    "TextField": {
+      "container": false,
+      "notes": "Optional label; floats onto the outline (MUI) once a value/placeholder shows. helperText below. startIcon/endIcon adornments.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "outlined",
+            "filled",
+            "standard"
+          ],
+          "default": "outlined"
+        },
+        "value": {
+          "type": "string",
+          "aliases": [
+            "v",
+            "val"
+          ]
+        },
+        "multiline": {
+          "type": "boolean",
+          "default": false
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "helperText": {
+          "type": "string",
+          "aliases": [
+            "helper"
+          ]
+        },
+        "error": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "rows": {
+          "type": "number"
+        },
+        "defaultValue": {
+          "type": "string"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "small",
+            "medium"
+          ],
+          "default": "medium"
+        },
+        "startIcon": {
+          "type": "icon"
+        },
+        "endIcon": {
+          "type": "icon"
+        },
+        "fullWidth": {
+          "type": "boolean",
+          "default": false
+        },
+        "select": {
+          "type": "boolean",
+          "default": false
+        },
+        "filler": {
+          "type": "enum",
+          "values": [
+            "squiggle",
+            "lorem",
+            "blocks"
+          ]
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "v": "value",
+        "val": "value",
+        "helper": "helperText"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "label"
+        },
+        {
+          "kind": "enum",
+          "to": "variant"
+        },
+        {
+          "kind": "enum",
+          "to": "size"
+        }
+      ]
+    },
+    "Img": {
+      "container": false,
+      "notes": "Placeholder box; box-style w/h sizing, plus ratio like 16:9 when only one dimension is given. With no src, an alt is drawn as a centered caption over the box.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "ratio": {
+          "type": "ratio"
+        },
+        "alt": {
+          "type": "string"
+        },
+        "src": {
+          "type": "string"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "Chart": {
+      "container": false,
+      "notes": "Self-rendering low-fi chart. Keyless enum variant (bar/column/line/area/histogram/pie/donut; aliases type/kind) + keyless literal title (the ONE real text; everything else is squiggle, never glyphs). Carries no data by design -- bar/slice/point geometry is a pure function of the index. series (keyed only; aliases bars/slices/points/n) clamps to [2,12], default 5 (pie/donut 4); a bare number is a sizing token, not series. legend/axes/labels are keyless boolean flags; axes/labels are cartesian-only (ignored by pie/donut). sizing:true: positional w/h tokens (px/%/*) scale the whole plot; width drives a proportional height (pin the height with a second positional token to override).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "bar",
+            "column",
+            "line",
+            "area",
+            "histogram",
+            "pie",
+            "donut"
+          ],
+          "default": "bar",
+          "aliases": [
+            "type",
+            "kind"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "aliases": [
+            "label"
+          ]
+        },
+        "series": {
+          "type": "number",
+          "aliases": [
+            "bars",
+            "slices",
+            "points",
+            "n"
+          ]
+        },
+        "legend": {
+          "type": "boolean",
+          "default": false
+        },
+        "axes": {
+          "type": "boolean",
+          "default": true,
+          "aliases": [
+            "grid"
+          ]
+        },
+        "labels": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "type": "variant",
+        "kind": "variant",
+        "label": "title",
+        "bars": "series",
+        "slices": "series",
+        "points": "series",
+        "n": "series",
+        "grid": "axes"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "title"
+        },
+        {
+          "kind": "enum",
+          "to": "variant"
+        }
+      ]
+    },
+    "Map": {
+      "container": false,
+      "notes": "Self-rendering map placeholder (no real geo data, ever). Keyless enum level (street/area, default street) drives road/feature density; keyless icon name (e.g. Map DirectionsCar) draws a center marker -- the single literal slot is the icon, so there is no free-text title. pins= is KEYED only (a bare number is a sizing token); path/compass/labels are keyless boolean flags (route/GPS layer, compass+zoom chrome, squiggle labels). A faint topographic contour texture sits under every level for \"map feel\" (on by default; contours=false drops it). sizing:true: w/h/%/* scale the whole map; width drives a proportional ~7:5 height (pin h= to override).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "level": {
+          "type": "enum",
+          "values": [
+            "street",
+            "area"
+          ],
+          "default": "street",
+          "aliases": [
+            "zoom"
+          ]
+        },
+        "icon": {
+          "type": "icon",
+          "aliases": [
+            "marker",
+            "center"
+          ]
+        },
+        "pins": {
+          "type": "number",
+          "aliases": [
+            "poi",
+            "markers"
+          ]
+        },
+        "path": {
+          "type": "boolean",
+          "default": false,
+          "aliases": [
+            "route"
+          ]
+        },
+        "compass": {
+          "type": "boolean",
+          "default": false,
+          "aliases": [
+            "controls"
+          ]
+        },
+        "labels": {
+          "type": "boolean",
+          "default": false
+        },
+        "contours": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "zoom": "level",
+        "marker": "icon",
+        "center": "icon",
+        "poi": "pins",
+        "markers": "pins",
+        "route": "path",
+        "controls": "compass"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "icon"
+        },
+        {
+          "kind": "enum",
+          "to": "level"
+        }
+      ]
+    },
+    "Placeholder": {
+      "container": false,
+      "notes": "Reserve space for something undecided: a crossed box (like Img) with an optional centered label and a finer description beneath it.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "label"
+        }
+      ]
+    },
+    "Avatar": {
+      "container": false,
+      "notes": "Initials avatar; src= flips to an image placeholder; size + variant + background keyless.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "circular",
+            "rounded",
+            "square"
+          ],
+          "default": "circular"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "default": "medium"
+        },
+        "src": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "enum",
+          "to": "variant"
+        },
+        {
+          "kind": "enum",
+          "to": "size"
+        },
+        {
+          "kind": "enum",
+          "to": "background"
+        },
+        {
+          "kind": "literal",
+          "to": "label"
+        }
+      ]
+    },
+    "Chip": {
+      "container": false,
+      "notes": "Filler default \"Chip\"; variant + size both keyless.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "filled",
+            "outlined"
+          ],
+          "default": "filled"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "small",
+            "medium"
+          ],
+          "default": "medium"
+        },
+        "filler": {
+          "type": "enum",
+          "values": [
+            "squiggle",
+            "lorem",
+            "blocks"
+          ]
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "label"
+        },
+        {
+          "kind": "enum",
+          "to": "variant"
+        },
+        {
+          "kind": "enum",
+          "to": "size"
+        }
+      ]
+    },
+    "Icon": {
+      "container": false,
+      "notes": "Icon vocabulary: built-in Material set + custom icons (tasks/ICONS.md).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "icon"
+        },
+        "fontSize": {
+          "type": "enum",
+          "values": [
+            "small",
+            "medium",
+            "large",
+            "inherit"
+          ],
+          "default": "medium",
+          "aliases": [
+            "size"
+          ]
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "size": "fontSize"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "name"
+        }
+      ]
+    },
+    "List": {
+      "container": true,
+      "notes": "Flush column of ListItems. dense -> tighter rows; subheader -> heading band above items.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "dense": {
+          "type": "boolean",
+          "default": false
+        },
+        "subheader": {
+          "type": "string"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "ListItem": {
+      "container": false,
+      "notes": "Filler default one line.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "filler": {
+          "type": "enum",
+          "values": [
+            "squiggle",
+            "lorem",
+            "blocks"
+          ]
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "label"
+        }
+      ]
+    },
+    "Table": {
+      "container": true,
+      "notes": "Outer table border; stacks TableHead/Body/Footer or bare TableRows flush. size is parse-only (a child cannot read a parent prop through the engine, so density is not propagated). Columns align only for equal cell counts; ragged rows do not (equal-flex cells, no cross-row width sharing).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "small",
+            "medium"
+          ],
+          "default": "medium"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "enum",
+          "to": "size"
+        }
+      ]
+    },
+    "TableHead": {
+      "container": true,
+      "notes": "Invisible header row-group; stacks TableRows in a tight col (pad:0 gap:0). Draws a heavier full-width rule at its bottom edge to divide head from body. Has no props -- a child cannot read Table's size/etc. (engine: no parent context).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "TableBody": {
+      "container": true,
+      "notes": "Invisible row-group; stacks TableRows flush (pad:0 gap:0). Draws nothing -- Table supplies the border, TableRow its divider.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "TableFooter": {
+      "container": true,
+      "notes": "Invisible row-group; stacks TableRows with pad:0 gap:0. Draws no chrome (Table supplies the border).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "TableRow": {
+      "container": true,
+      "notes": "Container override: spec slice says children:false, but a row must hold TableCells, so it defines a row layoutSpec (FAMILIES.md FAMILY 1). pad:0 gap:0 so equal-flex cells abut and align into columns for equal-count rows.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "selected": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "TableCell": {
+      "container": true,
+      "notes": "Row container for text, buttons, icons, and inputs. Equal-flex cells split the row width; align packs nested content left, center, or right. Keyless label/filler becomes implicit text; an empty cell defaults to Cell.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "align": {
+          "type": "enum",
+          "values": [
+            "left",
+            "center",
+            "right"
+          ],
+          "default": "left"
+        },
+        "filler": {
+          "type": "enum",
+          "values": [
+            "squiggle",
+            "lorem",
+            "blocks"
+          ]
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "label"
+        }
+      ]
+    },
+    "Badge": {
+      "container": false,
+      "notes": "Standalone indicator token (children=false): standard pill carries badgeContent; dot is a contentless circle. Not text-bearing: badgeContent is a literal, so filler hard-errors. Fallback content \"3\" when no badgeContent.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "badgeContent": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "standard",
+            "dot"
+          ],
+          "default": "standard"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "badgeContent"
+        },
+        {
+          "kind": "enum",
+          "to": "variant"
+        }
+      ]
+    },
+    "Control": {
+      "container": false,
+      "notes": "Replaces Checkbox + Switch; variant/size keyless enums, checked/disabled keyless bools.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "radio",
+            "checkbox",
+            "switch"
+          ],
+          "default": "checkbox"
+        },
+        "checked": {
+          "type": "boolean",
+          "default": false
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "default": "medium"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "enum",
+          "to": "variant"
+        },
+        {
+          "kind": "enum",
+          "to": "size"
+        }
+      ]
+    },
+    "Select": {
+      "container": true,
+      "notes": "Closed field band drawn via render, reserved with symmetric top pad (List subheader trick); Options stack beneath. value (else label) is the shown text.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "outlined",
+            "filled",
+            "standard"
+          ],
+          "default": "outlined"
+        },
+        "value": {
+          "type": "string",
+          "aliases": [
+            "v",
+            "val"
+          ]
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "v": "value",
+        "val": "value"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "label"
+        },
+        {
+          "kind": "enum",
+          "to": "variant"
+        }
+      ]
+    },
+    "Option": {
+      "container": false,
+      "notes": "startIcon/endIcon are icon-typed props (tasks/ICONS.md): a known name renders real artwork via drawIcon; an unknown name falls back to the placeholder glyph with a soft diagnostic.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string",
+          "aliases": [
+            "text"
+          ]
+        },
+        "subtext": {
+          "type": "string"
+        },
+        "selected": {
+          "type": "boolean",
+          "default": false
+        },
+        "startIcon": {
+          "type": "icon"
+        },
+        "endIcon": {
+          "type": "icon"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "text": "label"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "label"
+        }
+      ]
+    },
+    "Slider": {
+      "container": false,
+      "notes": "Track + thumb; keyless value (n/v/val) and orientation; min/max bound the range.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "value": {
+          "type": "number",
+          "default": 0,
+          "aliases": [
+            "n",
+            "v",
+            "val"
+          ]
+        },
+        "min": {
+          "type": "number",
+          "default": 0
+        },
+        "max": {
+          "type": "number",
+          "default": 100
+        },
+        "orientation": {
+          "type": "enum",
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "n": "value",
+        "v": "value",
+        "val": "value"
+      },
+      "keyless": [
+        {
+          "kind": "number",
+          "to": "value"
+        },
+        {
+          "kind": "enum",
+          "to": "orientation"
+        }
+      ]
+    },
+    "Rating": {
+      "container": false,
+      "notes": "Row of glyphs; keyless value (n/v/val) fills value-of-max. max default is 5 (MUI's Rating default), an architect-sanctioned deviation from the spec slice's 100, which is unreadable at sketch fidelity; large max values are visually clamped to MAX_GLYPHS=12. Default glyphs are hand-drawn stars; an EXPLICIT icon=/emptyIcon= swaps in the resolved artwork (ink filled, muted empty) per tasks/ICONS.md.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "value": {
+          "type": "number",
+          "default": 0,
+          "aliases": [
+            "n",
+            "v",
+            "val"
+          ]
+        },
+        "max": {
+          "type": "number",
+          "default": 5
+        },
+        "icon": {
+          "type": "icon",
+          "default": "Star"
+        },
+        "emptyIcon": {
+          "type": "icon",
+          "default": "StarBorder"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "n": "value",
+        "v": "value",
+        "val": "value"
+      },
+      "keyless": [
+        {
+          "kind": "number",
+          "to": "value"
+        }
+      ]
+    },
+    "Calendar": {
+      "container": false,
+      "notes": "Self-rendering calendar. Keyless literal month (\"June 2026\"/\"2026-06\"; unparseable -> title over a canonical grid) + keyless enum variant (month/compact/week/year). value (keyed; aliases v/val/selected) is a filled highlight, today an outlined ring, events deterministic dots (off by default). weekStart=sun|mon, weekdays/header booleans. sizing:true: w/h/%/* scale the whole grid; width drives a proportional height (pin h= to override).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "month": {
+          "type": "string",
+          "aliases": [
+            "title"
+          ]
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "month",
+            "compact",
+            "week",
+            "year"
+          ],
+          "default": "month"
+        },
+        "value": {
+          "type": "number",
+          "aliases": [
+            "v",
+            "val",
+            "selected"
+          ]
+        },
+        "today": {
+          "type": "number"
+        },
+        "weekStart": {
+          "type": "enum",
+          "values": [
+            "sun",
+            "mon"
+          ],
+          "default": "sun"
+        },
+        "weekdays": {
+          "type": "boolean",
+          "default": true
+        },
+        "header": {
+          "type": "boolean",
+          "default": true,
+          "aliases": [
+            "controls"
+          ]
+        },
+        "events": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "title": "month",
+        "v": "value",
+        "val": "value",
+        "selected": "value",
+        "controls": "header"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "month"
+        },
+        {
+          "kind": "enum",
+          "to": "variant"
+        }
+      ]
+    },
+    "ToggleButtonGroup": {
+      "container": true,
+      "notes": "Container override (slice says children:false): holds ToggleButtons. orientation drives axis; size is parse-only/best-effort (the engine gives children no parent context, so the group can't resize its buttons -- density is set per-button via ToggleButton's own size).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "orientation": {
+          "type": "enum",
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "default": "medium"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "enum",
+          "to": "orientation"
+        },
+        {
+          "kind": "enum",
+          "to": "size"
+        }
+      ]
+    },
+    "ToggleButton": {
+      "container": false,
+      "notes": "icon is the single keyless literal: an icon NAME, type 'icon' (tasks/ICONS.md) -- bare or quoted; known names render real artwork, unknown ones the placeholder glyph + a warning. size sets the square footprint. background/denseBackground tint the opaque (base:true) face; background defaults to hatch, or crosshatch when selected, and an explicit value overrides that regardless of selected. Not text-bearing -- no filler.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "icon": {
+          "type": "icon"
+        },
+        "selected": {
+          "type": "boolean",
+          "default": false
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "default": "medium"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "icon"
+        },
+        {
+          "kind": "enum",
+          "to": "size"
+        },
+        {
+          "kind": "enum",
+          "to": "background"
+        }
+      ]
+    },
+    "ButtonGroup": {
+      "container": true,
+      "notes": "Fused Button row/column; gap 0 abuts the children. Invisible group (Buttons draw their own borders).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "text",
+            "outlined",
+            "contained"
+          ],
+          "default": "outlined"
+        },
+        "orientation": {
+          "type": "enum",
+          "values": [
+            "horizontal",
+            "vertical"
+          ],
+          "default": "horizontal"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "enum",
+          "to": "variant"
+        },
+        {
+          "kind": "enum",
+          "to": "orientation"
+        }
+      ]
+    },
+    "Fab": {
+      "container": false,
+      "notes": "circular = true circle; extended = pill with the icon name as a label.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "icon": {
+          "type": "icon"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "circular",
+            "extended"
+          ],
+          "default": "circular"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "default": "medium"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "icon"
+        },
+        {
+          "kind": "enum",
+          "to": "variant"
+        },
+        {
+          "kind": "enum",
+          "to": "size"
+        }
+      ]
+    },
+    "Alert": {
+      "container": false,
+      "notes": "Severity + variant both keyless. Monochrome: severity shown by a leading glyph (! ? i \u2713).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "enum",
+          "values": [
+            "error",
+            "warning",
+            "info",
+            "success"
+          ],
+          "default": "success"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "standard",
+            "filled",
+            "outlined"
+          ],
+          "default": "standard"
+        },
+        "filler": {
+          "type": "enum",
+          "values": [
+            "squiggle",
+            "lorem",
+            "blocks"
+          ]
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "label"
+        },
+        {
+          "kind": "enum",
+          "to": "severity"
+        },
+        {
+          "kind": "enum",
+          "to": "variant"
+        }
+      ]
+    },
+    "Dialog": {
+      "container": true,
+      "notes": "True overlay (out of flow, paints frame-last over an opaque paper sheet + scrim). position is a 9-way anchor within the parent (center default); size sets the width via a per-breakpoint floor, fullScreen fills the parent.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "position": {
+          "type": "enum",
+          "values": [
+            "center",
+            "top",
+            "bottom",
+            "left",
+            "right",
+            "topLeft",
+            "topRight",
+            "bottomLeft",
+            "bottomRight"
+          ],
+          "default": "center"
+        },
+        "size": {
+          "type": "enum",
+          "values": [
+            "fullScreen",
+            "content",
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "lx"
+          ],
+          "default": "content"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "enum",
+          "to": "position"
+        },
+        {
+          "kind": "enum",
+          "to": "size"
+        }
+      ]
+    },
+    "DialogHeader": {
+      "container": false,
+      "notes": "Dialog title region (MUI DialogTitle): bold title + optional trailing close X. closeIcon=\"none\" omits the close glyph.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string",
+          "aliases": [
+            "label",
+            "text"
+          ]
+        },
+        "closeIcon": {
+          "type": "icon",
+          "default": "Close"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "label": "title",
+        "text": "title"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "title"
+        }
+      ]
+    },
+    "DialogContent": {
+      "container": true,
+      "notes": "Body region of a dialog; transparent padded column (the Dialog draws the sheet).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "DialogActions": {
+      "container": true,
+      "notes": "Action button row of a dialog; right-aligned padded row (MUI DialogActions). The Dialog draws the sheet.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": []
+    },
+    "Snackbar": {
+      "container": false,
+      "notes": "Inline dark-tinted toast (no overlay): dense ink crosshatch + message; non-inline position draws a corner bracket. Fallback \"Message sent\".",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "position": {
+          "type": "enum",
+          "values": [
+            "inline",
+            "topLeft",
+            "topRight",
+            "bottomLeft",
+            "bottomRight"
+          ],
+          "default": "inline"
+        },
+        "message": {
+          "type": "string",
+          "aliases": [
+            "label"
+          ]
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "label": "message"
+      },
+      "keyless": [
+        {
+          "kind": "literal",
+          "to": "message"
+        },
+        {
+          "kind": "enum",
+          "to": "position"
+        }
+      ]
+    },
+    "Progress": {
+      "container": false,
+      "notes": "Determinate indicator; keyless value (n/v/val) + variant + thickness; min/max bound the range.",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "linear",
+            "circular"
+          ],
+          "default": "indeterminate"
+        },
+        "value": {
+          "type": "number",
+          "default": 0,
+          "aliases": [
+            "n",
+            "v",
+            "val"
+          ]
+        },
+        "min": {
+          "type": "number",
+          "default": 0
+        },
+        "max": {
+          "type": "number",
+          "default": 100
+        },
+        "thickness": {
+          "type": "enum",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "default": "medium"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding",
+        "n": "value",
+        "v": "value",
+        "val": "value"
+      },
+      "keyless": [
+        {
+          "kind": "number",
+          "to": "value"
+        },
+        {
+          "kind": "enum",
+          "to": "variant"
+        },
+        {
+          "kind": "enum",
+          "to": "thickness"
+        }
+      ]
+    },
+    "Skeleton": {
+      "container": false,
+      "notes": "Loading placeholder; variant keyless, width/height positional (Skeleton 200px 24px).",
+      "props": {
+        "to": {
+          "type": "ref",
+          "multiple": true,
+          "aliases": [
+            "href"
+          ]
+        },
+        "scrollbar": {
+          "type": "enum",
+          "values": [
+            "vertical",
+            "horizontal",
+            "both",
+            "none"
+          ]
+        },
+        "scrollbarValue": {
+          "type": "number"
+        },
+        "scrollbarHandle": {
+          "type": "number"
+        },
+        "padding": {
+          "type": "number",
+          "aliases": [
+            "pad"
+          ]
+        },
+        "background": {
+          "type": "enum",
+          "values": [
+            "hatch",
+            "crosshatch",
+            "none"
+          ]
+        },
+        "denseBackground": {
+          "type": "boolean"
+        },
+        "opaque": {
+          "type": "boolean"
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "text",
+            "circular",
+            "rectangular",
+            "rounded"
+          ],
+          "default": "rectangular"
+        }
+      },
+      "aliases": {
+        "href": "to",
+        "pad": "padding"
+      },
+      "keyless": [
+        {
+          "kind": "enum",
+          "to": "variant"
+        }
+      ]
+    }
+  }
+}

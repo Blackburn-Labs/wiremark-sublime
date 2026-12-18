@@ -1,0 +1,79 @@
+[
+  {
+    "caption": "Wiremark: Open Preview Beside Source",
+    "command": "wiremark_open_preview"
+  },
+  {
+    "caption": "Wiremark: Preview Controls",
+    "command": "wiremark_preview_menu"
+  },
+  {
+    "caption": "Wiremark: Switch Color Mode (Light)",
+    "command": "wiremark_set_preview_theme",
+    "args": {
+      "theme": "light"
+    }
+  },
+  {
+    "caption": "Wiremark: Switch Color Mode (Dark)",
+    "command": "wiremark_set_preview_theme",
+    "args": {
+      "theme": "dark"
+    }
+  },
+  {
+    "caption": "Wiremark: Switch Color Mode (Default)",
+    "command": "wiremark_set_preview_theme",
+    "args": {
+      "theme": "auto"
+    }
+  },
+  {
+    "caption": "Wiremark: Refresh Preview",
+    "command": "wiremark_refresh_preview"
+  },
+  {
+    "caption": "Wiremark: Close Preview",
+    "command": "wiremark_close_preview"
+  },
+  {
+    "caption": "Wiremark: Zoom In",
+    "command": "wiremark_zoom_preview",
+    "args": {
+      "factor": 1.25
+    }
+  },
+  {
+    "caption": "Wiremark: Zoom Out",
+    "command": "wiremark_zoom_preview",
+    "args": {
+      "factor": 0.8
+    }
+  },
+  {
+    "caption": "Wiremark: Fit Preview",
+    "command": "wiremark_zoom_preview",
+    "args": {
+      "reset": true
+    }
+  },
+  {
+    "caption": "Wiremark: Open in Wiremark Editor",
+    "command": "wiremark_open_in_editor"
+  },
+  {
+    "caption": "Wiremark: Copy Online Share Link",
+    "command": "wiremark_copy_editor_link"
+  },
+  {
+    "caption": "Wiremark: Open Sign-in Example",
+    "command": "wiremark_new_example"
+  },
+  {
+    "caption": "Preferences: Wiremark Settings",
+    "command": "edit_settings",
+    "args": {
+      "base_file": "${packages}/Wiremark/Wiremark.sublime-settings"
+    }
+  }
+]
