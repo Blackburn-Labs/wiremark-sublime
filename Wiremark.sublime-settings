@@ -1,0 +1,9 @@
+{
+  "node_path": "",
+  "debounce_ms": 350,
+  "render_timeout_seconds": 15,
+  "preview_theme": "auto",
+  "highlight_markdown": true,
+  "tab_size": 2,
+  "translate_tabs_to_spaces": true
+}

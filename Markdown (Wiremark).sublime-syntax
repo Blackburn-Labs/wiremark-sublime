@@ -1,0 +1,21 @@
+%YAML 1.2
+---
+name: Markdown (Wiremark)
+scope: text.html.markdown.wiremark
+version: 2
+extends: Packages/Markdown/Markdown.sublime-syntax
+contexts:
+  fenced-code-block-body:
+    - meta_prepend: true
+    - match: '(?i)[ \t]*(wireframe|wiremark){{fenced_code_block_language_break}}'
+      captures:
+        1: constant.other.language-name.markdown
+      push:
+        - fenced-code-block-wiremark-content
+        - fenced-code-block-infostring
+  fenced-code-block-wiremark-content:
+    - meta_include_prototype: false
+    - match: ^
+      embed: scope:source.wiremark
+      embed_scope: meta.code-fence.body.markdown-gfm markup.raw.code-fence.wiremark.markdown-gfm source.wiremark
+      escape: (?!)

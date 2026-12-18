@@ -1,0 +1,56 @@
+%YAML 1.2
+---
+name: Wiremark
+scope: source.wiremark
+version: 2
+file_extensions: [wiremark]
+contexts:
+  main:
+    - match: '//.*$'
+      scope: comment.line.double-slash.wiremark
+    - match: '"'
+      scope: punctuation.definition.string.begin.wiremark
+      push: double-string
+    - match: "'"
+      scope: punctuation.definition.string.begin.wiremark
+      push: single-string
+    - match: '^\s*(Flow|Font|Icons)\b'
+      captures:
+        1: keyword.control.wiremark
+    - match: '^\s*([A-Z][A-Za-z0-9]*)\b'
+      captures:
+        1: entity.name.tag.wiremark
+    - match: '\b([a-zA-Z][\w-]*)(=)'
+      captures:
+        1: entity.other.attribute-name.wiremark
+        2: keyword.operator.assignment.wiremark
+    - match: '#[\w-]+'
+      scope: entity.name.label.wiremark
+    - match: '\b(true|false)\b'
+      scope: constant.language.boolean.wiremark
+    - match: '(?<![\w])(?:~\d+[wl]?|_{1,3})(?!\w)'
+      scope: constant.other.placeholder.wiremark
+    - match: '(?<![\w])-?\d+(?:\.\d+)?(?:px|%)?|\*'
+      scope: constant.numeric.wiremark
+    - match: '\b[a-zA-Z][\w-]*\b'
+      scope: support.constant.wiremark
+    - match: ','
+      scope: punctuation.separator.wiremark
+  double-string:
+    - meta_scope: string.quoted.double.wiremark
+    - match: '\\.'
+      scope: constant.character.escape.wiremark
+    - match: '"'
+      scope: punctuation.definition.string.end.wiremark
+      pop: true
+    - match: '$'
+      pop: true
+  single-string:
+    - meta_scope: string.quoted.single.wiremark
+    - match: '\\.'
+      scope: constant.character.escape.wiremark
+    - match: "'"
+      scope: punctuation.definition.string.end.wiremark
+      pop: true
+    - match: '$'
+      pop: true

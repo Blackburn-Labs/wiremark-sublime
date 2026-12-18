@@ -1,0 +1,28 @@
+Wireframe #members w=720 h=400 padding=2
+  Stack column spacing=2
+    Typography h4 "Team members"
+    Table
+      TableHead
+        TableRow
+          TableCell "Member"
+          TableCell "Role"
+          TableCell "Actions"
+      TableBody
+        TableRow
+          TableCell
+            Icon Person
+            Typography "Alex Morgan"
+          TableCell
+            TextField "Role" value="Admin"
+          TableCell
+            Button "Edit" outlined
+            Button "Remove"
+        TableRow
+          TableCell
+            Stack column
+              Typography "Sam Rivera"
+              Typography body2 "sam@example.com"
+          TableCell "Member"
+          TableCell
+            Button "Edit" outlined
+            Button "Remove"
