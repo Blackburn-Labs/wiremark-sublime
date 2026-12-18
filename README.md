@@ -5,33 +5,103 @@ registry-based autocomplete, and a live PNG preview beside your source.
 
 ## Installation
 
-Requires Sublime Text 4 (build 4088 or newer) and
-[Package Control](https://packagecontrol.io/installation).
+You need [Sublime Text 4](https://www.sublimetext.com/) (build 4088 or newer).
+Wiremark includes everything needed to render previews; you do not need to install
+Node.js, npm, Python, or an image converter.
 
-1. Open the Command Palette: **Cmd+Shift+P** on macOS or **Ctrl+Shift+P** on
-   Windows/Linux.
-2. Choose **Package Control: Install Package**.
-3. Search for **Wiremark** and install it.
-4. Open a `.wiremark` file and run **Wiremark: Open Preview Beside Source** from
-   the Command Palette, or choose **Tools > Wiremark > Preview Beside Source**.
+### Install with Package Control (recommended)
 
-The package includes its renderer and runtime. No separate Node.js, npm, Python,
-or SVG converter installation is needed. Package Control handles updates.
+Package Control is Sublime's package manager. It installs plugins and keeps them
+up to date.
+
+**First, install Package Control if you have not used it before:**
+
+1. Open Sublime Text.
+2. Choose **Tools > Install Package Control…** from the menu bar.
+3. Wait for the installation confirmation. If Package Control is already
+   installed, skip this step. See the [Package Control installation guide](https://packages.sublimetext.com/installation)
+   if you need help.
+
+**Then install Wiremark:**
+
+1. Open Sublime's **Command Palette**, the searchable list of commands:
+   - **Mac:** <kbd>⌘</kbd> + <kbd>⇧</kbd> + <kbd>P</kbd> (Command + Shift + P).
+   - **Windows/Linux:** <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd>.
+2. Type `Package Control: Install Package`, select that command, and press
+   **Enter**. Wait for the package list to load.
+3. Type `Wiremark`, select **Wiremark**, and press **Enter** to install it.
+   If it does not appear in the list, use the GitHub repository method below.
+4. Wait for installation to finish, then follow **Try your first preview** below.
+
+### Install from our GitHub repository with Package Control
+
+This uses the same released packages and automatic updates as the catalog
+installation. You add our repository once so Package Control knows where to find
+Wiremark.
+
+1. Install Package Control using the steps above if needed.
+2. Open the Command Palette, type `Package Control: Add Repository`, select it,
+   and press **Enter**.
+3. Paste this entire URL into the input field at the bottom of Sublime, then
+   press **Enter**:
+
+   ```text
+   https://raw.githubusercontent.com/Blackburn-Labs/wiremark-sublime/main/repository.json
+   ```
+
+4. Open the Command Palette again and run **Package Control: Install Package**.
+5. Search for **Wiremark**, select it, and press **Enter**. Wait for installation
+   to finish, then try the preview below.
+
+### Install directly from a release (manual)
+
+Use this option if you prefer to download and install the plugin yourself.
+Package Control is not required for this method.
+
+1. Open the [latest GitHub Release](https://github.com/Blackburn-Labs/wiremark-sublime/releases/latest)
+   and expand **Assets** if the downloads are hidden.
+2. Download the file for your computer:
+
+   | Computer | Download |
+   | --- | --- |
+   | Mac with Apple Silicon (M1, M2, or newer) | `Wiremark-osx-arm64.sublime-package` |
+   | Mac with an Intel processor | `Wiremark-osx-x64.sublime-package` |
+   | Windows PC (x64) | `Wiremark-windows-x64.sublime-package` |
+   | Linux PC (x64) | `Wiremark-linux-x64.sublime-package` |
+
+   On a Mac, **Apple menu > About This Mac** shows your chip or processor.
+   Download the `.sublime-package` asset rather than GitHub's **Source code** files.
+3. In Sublime, open the Command Palette and run **Preferences: Browse Packages**.
+   This opens the correct `Packages` folder in Finder or your file manager.
+4. Quit Sublime, leaving that folder open.
+5. Extract the downloaded `.sublime-package` as a ZIP archive. If your archive
+   utility does not recognize it, rename the downloaded file to end in `.zip`
+   first. Create a folder named exactly `Wiremark` inside `Packages` and copy the
+   extracted contents into it. The file `wiremark.py` must be directly inside
+   `Packages/Wiremark`, alongside the `lib`, `renderer`, and `runtime` folders.
+6. Reopen Sublime and try the preview below.
+
+Manual installations do not receive automatic updates. To update, quit Sublime
+and replace the `Packages/Wiremark` folder with the contents of the new release.
+Use only one installation method at a time; remove a manual installation before
+switching to Package Control.
+
+### Try your first preview
+
+1. Open the Command Palette and run **Wiremark: Open Sign-in Example**.
+2. Open the Command Palette again and run **Wiremark: Open Preview Beside Source**.
+   You can also choose **Tools > Wiremark > Preview Beside Source**.
+3. The wireframe appears beside the source. Change some text in the example;
+   the preview updates after a short pause, even before you save.
+4. Open your own `.wiremark` file and run the same preview command when you are
+   ready. The preview's **☰** menu contains zoom, color mode, and online editor
+   options.
+
+If the Wiremark commands do not appear after installation, restart Sublime Text.
 
 Supported platforms: macOS 13.5+ on Apple Silicon or Intel, Windows 10+ on x64,
 and Linux x64 with glibc 2.28+ and kernel 4.18+ (for example Ubuntu 20.04+).
 Linux ARM and musl/Alpine packages are not currently supplied.
-
-### Install directly from GitHub
-
-You can also install through our own Package Control repository:
-
-1. Run **Package Control: Add Repository** and enter:
-   `https://raw.githubusercontent.com/Blackburn-Labs/wiremark-sublime/main/repository.json`
-2. Run **Package Control: Install Package**, choose **Wiremark**, then open your
-   file and start the preview as above.
-
-This route uses the same packaged GitHub Releases and automatic updates.
 
 ## Features
 
@@ -159,7 +229,8 @@ not appear immediately. On Windows, creating a directory symlink may require
 Developer Mode or an elevated terminal. A custom Sublime data directory can be
 provided with `--packages-dir /path/to/Packages`.
 
-1. Open the Command Palette (`Cmd+Shift+P` on macOS, `Ctrl+Shift+P` elsewhere).
+1. Open the Command Palette (<kbd>⌘</kbd> + <kbd>⇧</kbd> + <kbd>P</kbd> on macOS,
+   <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> elsewhere).
 2. Run **Wiremark: Open Sign-in Example**.
 3. Run **Wiremark: Open Preview Beside Source**.
 4. Edit a label. The PNG updates after a short pause, including unsaved changes.
