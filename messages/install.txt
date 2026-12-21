@@ -1,0 +1,34 @@
+Wiremark for Sublime Text
+=========================
+
+Thanks for installing Wiremark.
+
+Syntax highlighting and autocomplete for .wiremark files and Markdown
+`wireframe` blocks work right away. Nothing else is needed for them.
+
+The live preview needs Node.js 18 or newer
+------------------------------------------
+
+Previews are drawn by a small Node.js script, so you need Node.js 18 or newer
+installed on this computer. Download it from https://nodejs.org/ if you do not
+have it. Check your version in a terminal with:
+
+    node --version
+
+Wiremark looks for Node in these places:
+
+  - macOS and Linux: your PATH, /opt/homebrew/bin, /usr/local/bin, /usr/bin,
+    then your login shell (which finds nvm, fnm, Volta, and asdf).
+  - Windows: your PATH, %ProgramFiles%\nodejs\node.exe, then
+    %LOCALAPPDATA%\Volta\bin\node.exe.
+
+If it still cannot find Node, set "node_path" in Preferences > Package Settings > Wiremark >
+Settings to the full path printed by `which node` (or `where node` on Windows).
+
+Try it:
+
+  1. Command Palette > Wiremark: Open Sign-in Example
+  2. Command Palette > Wiremark: Open Preview Beside Source
+
+If Node.js is missing or too old, the preview explains how to fix it, with a
+Retry link so you do not need to restart Sublime Text.

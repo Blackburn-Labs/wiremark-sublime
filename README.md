@@ -5,9 +5,22 @@ registry-based autocomplete, and a live PNG preview beside your source.
 
 ## Installation
 
-You need [Sublime Text 4](https://www.sublimetext.com/) (build 4088 or newer).
-Wiremark includes everything needed to render previews; you do not need to install
-Node.js, npm, Python, or an image converter.
+You need:
+
+- [Sublime Text 4](https://www.sublimetext.com/) (build 4088 or newer).
+- [Node.js](https://nodejs.org/) 18 or newer, for the live preview. Check with
+  `node --version` in a terminal. Highlighting and autocomplete work without it.
+  On Linux, your distribution's `nodejs` package is often older than 18; use the
+  installer from nodejs.org or a version manager such as nvm or fnm instead.
+
+You do not need npm, Python, or an image converter. Wiremark ships no compiled
+binaries; it uses your Node.js and a WebAssembly build of resvg to draw PNGs.
+
+Wiremark finds Node automatically on your `PATH`, in `/opt/homebrew/bin`,
+`/usr/local/bin`, and `/usr/bin`, and by asking your login shell, which finds
+nvm, fnm, Volta, and asdf installs. On Windows it also checks the default
+Node.js and Volta install folders. If it still cannot find Node, see
+[Settings](#settings) to set `node_path`.
 
 ### Install with Package Control (recommended)
 
@@ -39,7 +52,8 @@ This uses the same released packages and automatic updates as the catalog
 installation. You add our repository once so Package Control knows where to find
 Wiremark.
 
-1. Install Package Control using the steps above if needed.
+1. Install Package Control using the steps above if needed, and Node.js 18 or
+   newer for previews.
 2. Open the Command Palette, type `Package Control: Add Repository`, select it,
    and press **Enter**.
 3. Paste this entire URL into the input field at the bottom of Sublime, then
@@ -56,21 +70,13 @@ Wiremark.
 ### Install directly from a release (manual)
 
 Use this option if you prefer to download and install the plugin yourself.
-Package Control is not required for this method.
+Package Control is not required for this method. Install Node.js 18 or newer
+first if you want previews.
 
 1. Open the [latest GitHub Release](https://github.com/Blackburn-Labs/wiremark-sublime/releases/latest)
    and expand **Assets** if the downloads are hidden.
-2. Download the file for your computer:
-
-   | Computer | Download |
-   | --- | --- |
-   | Mac with Apple Silicon (M1, M2, or newer) | `Wiremark-osx-arm64.sublime-package` |
-   | Mac with an Intel processor | `Wiremark-osx-x64.sublime-package` |
-   | Windows PC (x64) | `Wiremark-windows-x64.sublime-package` |
-   | Linux PC (x64) | `Wiremark-linux-x64.sublime-package` |
-
-   On a Mac, **Apple menu > About This Mac** shows your chip or processor.
-   Download the `.sublime-package` asset rather than GitHub's **Source code** files.
+2. Download `Wiremark.sublime-package`. The same file works on macOS, Windows,
+   and Linux. Download it rather than GitHub's **Source code** files.
 3. In Sublime, open the Command Palette and run **Preferences: Browse Packages**.
    This opens the correct `Packages` folder in Finder or your file manager.
 4. Quit Sublime, leaving that folder open.
@@ -78,7 +84,9 @@ Package Control is not required for this method.
    utility does not recognize it, rename the downloaded file to end in `.zip`
    first. Create a folder named exactly `Wiremark` inside `Packages` and copy the
    extracted contents into it. The file `wiremark.py` must be directly inside
-   `Packages/Wiremark`, alongside the `lib`, `renderer`, and `runtime` folders.
+   `Packages/Wiremark`, alongside the `lib` and `renderer` folders. Extracting
+   is required because Node.js reads the renderer files from disk and cannot
+   load them from inside a zipped `.sublime-package`.
 6. Reopen Sublime and try the preview below.
 
 Manual installations do not receive automatic updates. To update, quit Sublime
@@ -99,9 +107,11 @@ switching to Package Control.
 
 If the Wiremark commands do not appear after installation, restart Sublime Text.
 
-Supported platforms: macOS 13.5+ on Apple Silicon or Intel, Windows 10+ on x64,
-and Linux x64 with glibc 2.28+ and kernel 4.18+ (for example Ubuntu 20.04+).
-Linux ARM and musl/Alpine packages are not currently supplied.
+If Node.js is missing or older than 18, the preview tab shows setup steps for
+your system instead of a diagram, with **Download Node.js**, **Set node_path**,
+and **Retry** links. Retry checks again without restarting Sublime.
+
+Wiremark runs anywhere Sublime Text 4 and Node.js 18+ run, including Linux ARM.
 
 ## Features
 
@@ -117,8 +127,8 @@ Linux ARM and musl/Alpine packages are not currently supplied.
   frame targets after `to=` or `href=`. Branching targets preserve previous values.
   Use Sublime's normal completion shortcut (`Ctrl+Space`) if needed.
 - Live PNG preview in a neighboring editor group, using published `@wiremark/core`
-  0.3.0 and local `@resvg/resvg-js`. Text uses bundled Comic Neue and a symbol
-  fallback; the font licenses ship in `renderer/fonts/`.
+  0.3.0 and `@resvg/resvg-wasm`, run by your Node.js 18+. Text uses bundled
+  Comic Neue and a symbol fallback; the font licenses ship in `renderer/fonts/`.
 - Independent previews for every Wiremark fence in a Markdown document. Multiple
   frames within one fence render together as a navigation flow.
 - Debounced background rendering, unchanged-block caching, timeout and PNG size
@@ -162,9 +172,26 @@ Run **Preferences: Wiremark Settings** from the Command Palette.
 }
 ```
 
-Leave `node_path` empty to use the bundled runtime. In a development checkout,
-it falls back to automatic discovery. The macOS Homebrew locations are
-also checked because GUI applications may have a different `PATH` from a shell.
+`node_path` is the full path to a Node.js 18+ executable. Leave it empty to
+detect Node automatically, in this order: your `PATH`, then `/opt/homebrew/bin`,
+`/usr/local/bin`, and `/usr/bin`, then one cached lookup through your login
+shell (`$SHELL`). Sublime started from the macOS Dock or a desktop launcher does
+not see your terminal's `PATH`, so the shell lookup is what finds nvm, fnm,
+Volta, and asdf. On Windows, after `PATH` it checks the Node.js installer's
+`%ProgramFiles%\nodejs\node.exe` and Volta's `%LOCALAPPDATA%\Volta\bin\node.exe`,
+so a Node installed while Sublime is open is found with **Retry**. A found Node older than 18 is skipped in favour of a newer one
+later in that order. To set it yourself, run `which node` (macOS/Linux) or
+`where node` (Windows) in a terminal and paste the result, for example:
+
+```json
+{ "node_path": "/Users/you/.nvm/versions/node/v20.11.0/bin/node" }
+```
+
+When `node_path` is set, Wiremark uses only that file and tells you if it does
+not exist or is too old. The preview's **Set node_path** link edits this setting
+for you. On Windows the installer's default is
+`C:\Program Files\nodejs\node.exe` (in JSON, write each `\` as `\\`).
+
 `preview_theme` defaults to `auto`, following the source editor's light/dark color
 scheme and updating automatically when it changes. The hamburger menu offers
 **Switch Color Mode (Light)**, **Switch Color Mode (Dark)**, and
@@ -196,7 +223,8 @@ estimate based on the source viewport and the group layout; gutters and minimaps
 can leave a little extra space. Custom font files and external icon files
 are not loaded by this version; the default bundled sketch font is used.
 
-Rendering is local and starts no server. The **Open in Wiremark Editor** action opens the
+Rendering is local and starts no server. Node.js is only started when a
+preview renders; highlighting, autocomplete, and plugin startup never run it. The **Open in Wiremark Editor** action opens the
 public editor only when invoked. The package does not install dependencies or
 update itself in the background.
 
@@ -252,8 +280,9 @@ update the lockfile, regenerate metadata, and run both suites. The raster font
 adjustment follows Core 0.3.0's `size-adjust: 110%` and should be checked on upgrade.
 
 The Python adapter tests cover stale render rejection, closed panes, source
-locations, worker coalescing, and timeout cleanup; integration tests exercise the
-real Node subprocess. Renderer tests use the released engine for sign-in,
+locations, worker coalescing, timeout cleanup, Node detection order, the version
+check, the login-shell lookup, and the setup guide; integration tests exercise
+the real Node subprocess. Renderer tests use the released engine for sign-in,
 nested table cells, invalid source, dark mode, and dense flows in both directions.
 
 To uninstall a development link, remove only the `Packages/Wiremark` symlink

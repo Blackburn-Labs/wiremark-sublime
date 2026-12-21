@@ -15,7 +15,8 @@ from .lib.plugin import (  # noqa: F401
     WiremarkOpenPreviewCommand, WiremarkClosePreviewCommand, WiremarkPreviewMenuCommand,
     WiremarkRefreshPreviewCommand, WiremarkZoomPreviewCommand, WiremarkSetPreviewThemeCommand,
     WiremarkOpenInEditorCommand, WiremarkCopyEditorLinkCommand,
-    WiremarkNewExampleCommand, WiremarkEventListener, unload,
+    WiremarkNewExampleCommand, WiremarkRetryNodeCommand, WiremarkDownloadNodeCommand,
+    WiremarkSetNodePathCommand, WiremarkEventListener, unload,
 )
 
 

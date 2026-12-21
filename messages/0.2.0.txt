@@ -1,0 +1,26 @@
+Wiremark 0.2.0
+==============
+
+Wiremark no longer bundles Node.js or any compiled native code. This makes the
+package smaller, the same on every platform, and easier to trust.
+
+What this means for you
+-----------------------
+
+- Syntax highlighting and autocomplete keep working with no changes.
+- The live preview now uses your own Node.js 18 or newer. If you do not have
+  it, install it from https://nodejs.org/ and check with `node --version`.
+  (Earlier versions of Wiremark used a bundled copy, so preview may stop
+  working after this update until Node.js is installed.)
+- When Node.js is missing or too old, the preview tab shows setup steps with
+  Download Node.js, Set node_path, and Retry links. Retry checks again without
+  restarting Sublime Text.
+- Wiremark looks for Node on macOS and Linux in your PATH, /opt/homebrew/bin,
+  /usr/local/bin, and /usr/bin, then through your login shell (nvm, fnm,
+  Volta, and asdf). On Windows it looks in your PATH,
+  %ProgramFiles%\nodejs\node.exe, and %LOCALAPPDATA%\Volta\bin\node.exe.
+  You can also set "node_path" in Preferences > Package Settings > Wiremark >
+  Settings.
+
+Previews now render with resvg's WebAssembly build. They should look exactly
+the same as before.

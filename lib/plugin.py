@@ -5,8 +5,11 @@ import html
 import json
 import os
 from pathlib import Path
+import re
 import shutil
+import signal
 import subprocess
+import tempfile
 import threading
 import webbrowser
 
@@ -87,26 +90,256 @@ def configure_view(view):
             {'selector': 'source.wiremark', 'characters': '=,#'}])
 
 
-def node_command():
-    configured = setting('node_path', '')
-    if configured:
-        if os.path.isfile(configured):
-            return configured
-        raise ValueError('Configured node_path does not exist: ' + configured)
-    bundled = ROOT / 'runtime' / ('node.exe' if os.name == 'nt' else 'node')
-    if bundled.is_file():
-        if os.name != 'nt' and not os.access(str(bundled), os.X_OK):
-            # Package extraction may discard executable permission bits.
-            bundled.chmod(bundled.stat().st_mode | 0o111)
-        return str(bundled)
-    found = shutil.which('node')
-    if found:
+NODE_MINIMUM_MAJOR = 18
+NODE_DOWNLOAD_URL = 'https://nodejs.org/en/download'
+# Sublime launched from the macOS Dock or a desktop launcher does not inherit
+# the shell PATH, so these common install locations are checked explicitly.
+KNOWN_NODE_PATHS = ('/opt/homebrew/bin/node', '/usr/local/bin/node', '/usr/bin/node')
+VERSION_TIMEOUT_SECONDS = 5
+SHELL_TIMEOUT_SECONDS = 5
+NODE_CACHE_LOCK = threading.Lock()
+SHELL_LOOKUP_LOCK = threading.Lock()
+NODE_VERSIONS = {}  # (path, mtime, size) -> (major or None, version text or error)
+SHELL_NODE = []     # Empty until looked up, then [path or None].
+CACHE_GENERATION = [0]  # Bumped by reset so an in-flight lookup cannot store a stale result.
+SHELL_MARKER = '__WIREMARK_NODE__'
+
+
+class NodeSetupError(Exception):
+    """Node is missing, too old, or unusable; the preview shows a setup guide."""
+    def __init__(self, kind, path='', detail=''):
+        self.kind, self.path, self.detail = kind, path, detail
+        messages = {
+            'missing': 'Node.js {}+ was not found.'.format(NODE_MINIMUM_MAJOR),
+            'bad_path': 'The node_path setting does not point to the node executable ({}): {}'.format(
+                detail, path),
+            'too_old': 'Node.js {} at {} is too old; version {} or newer is needed.'.format(
+                detail, path, NODE_MINIMUM_MAJOR),
+            'broken': 'Node.js at {} could not be run: {}'.format(path, detail),
+        }
+        super().__init__(messages[kind])
+
+
+def hidden_process_options():
+    return {'creationflags': subprocess.CREATE_NO_WINDOW} if os.name == 'nt' else {}
+
+
+def reset_node_cache():
+    """Forget detected Node locations and versions so Retry checks again."""
+    with NODE_CACHE_LOCK:
+        NODE_VERSIONS.clear()
+        del SHELL_NODE[:]
+        CACHE_GENERATION[0] += 1
+
+
+def node_version(path):
+    """Return (major, version text) for a Node executable, or (None, error)."""
+    try:
+        stat = os.stat(path)
+    except OSError as error:
+        return None, str(error)
+    # Keyed by file identity so an in-place upgrade is noticed without Retry.
+    key = (path, stat.st_mtime_ns, stat.st_size)
+    with NODE_CACHE_LOCK:
+        if key in NODE_VERSIONS:
+            return NODE_VERSIONS[key]
+    try:
+        # Same cwd as the renderer, so asdf/Volta shims pick the same Node.
+        completed = subprocess.run([path, '--version'], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, timeout=VERSION_TIMEOUT_SECONDS,
+                                   cwd=str(ROOT / 'renderer'), **hidden_process_options())
+        text = completed.stdout.decode('utf-8', errors='replace').strip()
+        match = re.match(r'v(\d+)\.\d+\.\d+', text)
+        if completed.returncode == 0 and match:
+            result = (int(match.group(1)), text)
+        else:
+            error = completed.stderr.decode('utf-8', errors='replace').strip()
+            result = (None, (error or text or 'unexpected output from --version')[-300:])
+    except subprocess.TimeoutExpired:
+        result = (None, '--version did not finish within {} seconds'.format(VERSION_TIMEOUT_SECONDS))
+    except OSError as error:
+        result = (None, str(error))
+    with NODE_CACHE_LOCK:
+        NODE_VERSIONS[key] = result
+    return result
+
+
+def user_shell():
+    shell = os.environ.get('SHELL')
+    if not shell:
+        try:
+            import pwd
+            shell = pwd.getpwuid(os.getuid()).pw_shell
+        except (ImportError, KeyError, OSError):
+            shell = None
+    return shell or '/bin/sh'
+
+
+def parse_shell_output(output):
+    """Return the node path printed after our marker, ignoring startup-file noise."""
+    lines = output.decode('utf-8', errors='replace').splitlines()
+    markers = [index for index, line in enumerate(lines) if line.strip() == SHELL_MARKER]
+    if not markers:
+        return None
+    for line in lines[markers[-1] + 1:]:
+        line = line.strip()
+        if line:
+            return line if os.path.isabs(line) and os.path.isfile(line) else None
+    return None
+
+
+def kill_group(process):
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except OSError:
+        pass  # The group has already exited.
+
+
+def login_shell_node():
+    """Ask the user's shell once where node is; finds nvm, fnm, Volta, and asdf."""
+    if os.name == 'nt':
+        return None
+    with SHELL_LOOKUP_LOCK:  # Concurrent previews share one lookup.
+        with NODE_CACHE_LOCK:
+            if SHELL_NODE:
+                return SHELL_NODE[0]
+            generation = CACHE_GENERATION[0]
+        found = None
+        try:
+            # Output goes to a file, not a pipe: a background job started by a
+            # startup file cannot hold it open, and we wait only for the shell.
+            with tempfile.TemporaryFile() as output:
+                # Login (-l) reads profile files; interactive (-i) also reads
+                # ~/.zshrc and ~/.bashrc, where version managers usually install.
+                process = subprocess.Popen(
+                    [user_shell(), '-l', '-i', '-c', 'echo; echo ' + SHELL_MARKER + '; command -v node'],
+                    stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.DEVNULL,
+                    start_new_session=True)
+                try:
+                    process.wait(timeout=SHELL_TIMEOUT_SECONDS)
+                except subprocess.TimeoutExpired:
+                    pass
+                # Also stops anything the startup files left running in our session.
+                kill_group(process)
+                process.wait()
+                output.seek(0)
+                found = parse_shell_output(output.read())
+        except OSError:
+            pass
+        with NODE_CACHE_LOCK:
+            if CACHE_GENERATION[0] == generation:
+                SHELL_NODE[:] = [found]
         return found
-    # GUI applications on macOS often receive a shorter PATH than the shell.
-    for path in ('/opt/homebrew/bin/node', '/usr/local/bin/node', '/usr/bin/node'):
-        if os.path.isfile(path):
+
+
+def windows_node_paths():
+    # Sublime keeps the PATH it started with, so a Node installed while it is
+    # open is invisible to which(); check the installer and Volta defaults.
+    for variable, relative in (('ProgramFiles', 'nodejs\\node.exe'),
+                               ('LOCALAPPDATA', 'Volta\\bin\\node.exe')):
+        base = os.environ.get(variable)
+        if base:
+            yield os.path.join(base, relative)
+
+
+def node_candidates():
+    yield shutil.which('node')
+    if os.name == 'nt':
+        for path in windows_node_paths():
+            if os.path.isfile(path):
+                yield path
+    else:
+        for path in KNOWN_NODE_PATHS:
+            if os.path.isfile(path):
+                yield path
+        yield login_shell_node()  # Lazy: only runs if nothing earlier qualified.
+
+
+def node_command():
+    """Resolve Node 18+: node_path, then PATH, known locations, login shell."""
+    configured = setting('node_path', '') or ''
+    if configured:
+        # An explicit setting is authoritative; never silently use another Node.
+        configured = os.path.expanduser(configured)
+        if not os.path.isfile(configured):
+            # Say why: a folder (e.g. the bin directory) is a common mistake.
+            raise NodeSetupError('bad_path', configured,
+                                 'a folder' if os.path.isdir(configured)
+                                 else 'not a file' if os.path.exists(configured) else 'does not exist')
+        major, detail = node_version(configured)
+        if major is None:
+            raise NodeSetupError('broken', configured, detail)
+        if major < NODE_MINIMUM_MAJOR:
+            raise NodeSetupError('too_old', configured, detail)
+        return configured
+    too_old = broken = None
+    seen = set()
+    for path in node_candidates():
+        if not path or path in seen:
+            continue
+        seen.add(path)
+        major, detail = node_version(path)
+        if major is None:
+            broken = broken or (path, detail)
+        elif major >= NODE_MINIMUM_MAJOR:
             return path
-    raise ValueError('Node.js 18+ was not found. Set node_path in Preferences > Package Settings > Wiremark.')
+        else:
+            # Keep looking: e.g. an old distro /usr/bin/node beside a newer nvm install.
+            too_old = too_old or (path, detail)
+    if too_old:
+        raise NodeSetupError('too_old', *too_old)
+    if broken:
+        raise NodeSetupError('broken', *broken)
+    raise NodeSetupError('missing')
+
+
+INSTALL_STEPS = {
+    'osx': ['Download the macOS installer from nodejs.org and run it, or run '
+            '<code>brew install node</code> if you use Homebrew.'],
+    'windows': ['Download the Windows installer from nodejs.org and run it, then choose Retry.',
+                'If you installed Node somewhere else and Retry cannot find it, set node_path to its '
+                '<code>node.exe</code>, or restart Sublime Text so it sees the new PATH.'],
+    'linux': ['Install the current LTS release from nodejs.org, or with a version manager such as nvm or fnm.',
+              'The <code>nodejs</code> package from your distribution is often older than {}. '
+              'Check with <code>node --version</code>.'.format(NODE_MINIMUM_MAJOR)],
+}
+
+
+def setup_guide(error, platform=None):
+    """Return preview HTML explaining how to provide Node.js."""
+    platform = platform or sublime.platform()
+    path = html.escape(error.path)
+    detail = html.escape(error.detail)
+    problem = {
+        'missing': 'Wiremark could not find Node.js on this computer.',
+        'bad_path': {
+            'a folder': 'Your <code>node_path</code> setting points to the folder <code>{}</code>. '
+                        'Set it to the <code>node</code> executable itself.'.format(path),
+            'not a file': 'Your <code>node_path</code> setting points to <code>{}</code>, '
+                          'which is not a file.'.format(path),
+        }.get(error.detail, 'Your <code>node_path</code> setting points to <code>{}</code>, '
+                            'which does not exist.'.format(path)),
+        'too_old': 'Wiremark found Node.js {} at <code>{}</code>, which is too old.'.format(detail, path),
+        'broken': 'Wiremark found <code>{}</code> but could not run it: {}'.format(path, detail),
+    }[error.kind]
+    steps = INSTALL_STEPS.get(platform, INSTALL_STEPS['linux'])
+    finder = 'where node' if platform == 'windows' else 'which node'
+    return ''.join([
+        '<div class="setup">',
+        '<h3>Set up Node.js to see previews</h3>',
+        '<p>Wiremark needs Node.js {} or newer to draw previews.</p>'.format(NODE_MINIMUM_MAJOR),
+        '<p class="warning">{}</p>'.format(problem),
+        '<p><b>To fix this:</b></p>',
+        ''.join('<p>• {}</p>'.format(step) for step in steps),
+        '<p>• If Node is already installed (for example with nvm, fnm, Volta, or asdf) but is not found, '
+        'run <code>{}</code> in a terminal and set <code>node_path</code> to the path it prints.</p>'.format(finder),
+        '<p>• Then choose Retry. You do not need to restart Sublime Text.</p>',
+        '<p class="actions"><a href="subl:wiremark_download_node">Download Node.js</a>'
+        '<a href="subl:wiremark_set_node_path">Set node_path</a>'
+        '<a href="subl:wiremark_retry_node">Retry</a></p>',
+        '<p class="note">Highlighting and autocomplete already work without Node.js.</p>',
+        '</div>',
+    ])
 
 
 def run_renderer(request, state):
@@ -114,19 +347,48 @@ def run_renderer(request, state):
         raise ValueError('Each diagram must be at most 100,000 UTF-8 bytes.')
     if not (ROOT / 'renderer/node_modules/@wiremark/core').is_dir():
         raise ValueError('Renderer dependencies are missing. In the wiremark-sublime checkout run: npm ci --prefix renderer')
-    command = [node_command(), str(ROOT / 'renderer/render.mjs')]
+    node = node_command()
+    payload = json.dumps(request, ensure_ascii=False).encode('utf-8')
+    attempt = spawn_renderer([node, str(ROOT / 'renderer/render.mjs')], payload, state)
+    if attempt is None:
+        return None
+    returncode, output, errors = attempt
+    if not output and crashed(returncode):
+        # Early Node 18 releases on Apple Silicon intermittently crash in V8's
+        # baseline WebAssembly compiler; retry once with it disabled.
+        print('Wiremark: renderer crashed (exit code {}); retrying with --no-liftoff. {}'.format(
+            returncode, errors.decode('utf-8', errors='replace').strip()[-500:]))
+        attempt = spawn_renderer([node, '--no-liftoff', str(ROOT / 'renderer/render.mjs')], payload, state)
+        if attempt is None:
+            return None
+        returncode, output, errors = attempt
+    try:
+        result = json.loads(output.decode('utf-8'))
+    except (ValueError, UnicodeError):
+        detail = errors.decode('utf-8', errors='replace').strip()[-1500:]
+        raise ValueError(detail or 'The renderer stopped without a response.')
+    return result
+
+
+def crashed(returncode):
+    """True when the process died from a signal or a Windows exception, not an exit."""
+    if os.name == 'nt':
+        return returncode >= 0xC0000000
+    return returncode < 0
+
+
+def spawn_renderer(command, payload, state):
+    """Run one render process; return (returncode, stdout, stderr), or None if closed."""
     options = {'stdin': subprocess.PIPE, 'stdout': subprocess.PIPE, 'stderr': subprocess.PIPE,
                'cwd': str(ROOT / 'renderer')}
-    if os.name == 'nt':
-        options['creationflags'] = subprocess.CREATE_NO_WINDOW
+    options.update(hidden_process_options())
     with state.lock:
         if state.closed:
             return None
         process = subprocess.Popen(command, **options)
         state.process = process
     try:
-        output, errors = process.communicate(json.dumps(request, ensure_ascii=False).encode('utf-8'),
-                                             timeout=max(1, min(60, setting('render_timeout_seconds', 15))))
+        output, errors = process.communicate(payload, timeout=max(1, min(60, setting('render_timeout_seconds', 15))))
     except subprocess.TimeoutExpired:
         process.kill()
         process.communicate()
@@ -134,12 +396,10 @@ def run_renderer(request, state):
     finally:
         with state.lock:
             state.process = None
-    try:
-        result = json.loads(output.decode('utf-8'))
-    except (ValueError, UnicodeError):
-        detail = errors.decode('utf-8', errors='replace').strip()[-1500:]
-        raise ValueError(detail or 'The renderer stopped without a response.')
-    return result
+    with state.lock:
+        if state.closed:
+            return None  # close() killed it; do not retry or report.
+    return process.returncode, output, errors
 
 
 def page(sections):
@@ -153,6 +413,9 @@ def page(sections):
       .dark .menu-icon-dark { display: none; }
       .error { color: #d9534f; } .warning { color: #ba8b00; }
       img { margin: 6px 0 14px; } p { margin: 6px 0; }
+      .setup { max-width: 640px; } .setup h3 { margin: 4px 0 10px; }
+      .setup .actions { margin: 14px 0; } .setup .actions a { padding: 4px 0; margin-right: 18px; }
+      .setup .note { color: color(var(--foreground) alpha(0.7)); }
       </style><div class="toolbar">
       <a class="menu-button" href="subl:wiremark_preview_menu" title="Wiremark preview controls"><img class="menu-icon menu-icon-light" src="data:image/png;base64,__MENU_LIGHT__" width="24" height="24"><img class="menu-icon menu-icon-dark" src="data:image/png;base64,__MENU_DARK__" width="24" height="24"></a>
       </div>'''.replace('__MENU_LIGHT__', MENU_ICONS['light']).replace('__MENU_DARK__', MENU_ICONS['dark']) + ''.join(sections) + '</body>'
@@ -176,7 +439,10 @@ class Preview:
         self.created_layout = None
         self.appearance_settings = []
         self.appearance_tag = 'wiremark-preview-' + str(id(self))
+        self.node_tag = self.appearance_tag + '-node'
+        self.node_settings = None
         self.observed_theme = None
+        self.needs_node = False  # Showing the Node setup guide instead of diagrams.
 
     def show(self):
         source_group = self.window.get_view_index(self.source)[0]
@@ -202,6 +468,11 @@ class Preview:
             # Let Sublime finish applying the new scheme before reading style().
             settings.add_on_change(self.appearance_tag,
                                    lambda: sublime.set_timeout(self.appearance_changed, 50))
+        if self.node_settings is not None:
+            self.node_settings.clear_on_change(self.node_tag)
+        self.node_settings = sublime.load_settings(SETTINGS)
+        self.node_settings.add_on_change(self.node_tag,
+                                         lambda: sublime.set_timeout(self.wiremark_settings_changed, 50))
 
     def appearance_changed(self):
         if self.closed or not self.source.is_valid():
@@ -209,6 +480,11 @@ class Preview:
         theme = preview_theme(self.source)
         if theme != self.observed_theme:
             self.observed_theme = theme
+            self.schedule(0)
+
+    def wiremark_settings_changed(self):
+        # A hand-edited node_path fixes the preview while the guide shows.
+        if not self.closed and self.needs_node:
             self.schedule(0)
 
     def stop_if_detached(self):
@@ -287,8 +563,12 @@ class Preview:
                         return
                     cached = dict(self.cache) if job[5] == self.cache_epoch else {}
                 generation = job[0]
+                needs_node = False
                 try:
                     sections, diagnostics, next_cache = self.render_job(job, cached)
+                except NodeSetupError as error:
+                    sections, diagnostics, next_cache = [setup_guide(error)], [], None
+                    needs_node = True
                 except Exception as error:
                     sections = ['<p class="error">{}</p>'.format(html.escape(str(error)))]
                     diagnostics, next_cache = [], None
@@ -296,7 +576,7 @@ class Preview:
                     if (not self.closed and generation == self.generation
                             and job[5] == self.cache_epoch and next_cache is not None):
                         self.cache = next_cache
-                sublime.set_timeout(functools.partial(self.apply, generation, sections, diagnostics))
+                sublime.set_timeout(functools.partial(self.apply, generation, sections, diagnostics, needs_node))
         finally:
             # A surprise failure must not permanently strand later requests.
             with self.lock:
@@ -332,14 +612,17 @@ class Preview:
                     sections.append('<p class="error">{}</p>'.format(html.escape(result.get('error', 'Unable to render.'))))
                 for row, level, message in mapped:
                     sections.append('<p class="{}">Line {}: {}</p>'.format(level, row + 1, html.escape(message)))
+            except NodeSetupError:
+                raise  # One setup guide replaces the whole preview; see work().
             except Exception as error:
                 sections.append('<p class="error">{}</p>'.format(html.escape(str(error))))
         return sections, diagnostics, next_cache
 
-    def apply(self, generation, sections, diagnostics):
+    def apply(self, generation, sections, diagnostics, needs_node=False):
         if self.closed or generation != self.generation or not sheet_exists(self.window, self.sheet):
             return
         self.sheet.set_contents(page(sections))
+        self.needs_node = needs_node
         if not self.source.is_valid():
             return
         for severity in ('error', 'warning'):
@@ -349,8 +632,11 @@ class Preview:
                                     sublime.DRAW_SQUIGGLY_UNDERLINE | sublime.DRAW_NO_FILL | sublime.DRAW_NO_OUTLINE)
         errors = sum(1 for _, level, _ in diagnostics if level == 'error')
         warnings = sum(1 for _, level, _ in diagnostics if level == 'warning')
-        self.source.set_status('wiremark', 'Wiremark: {} error(s), {} warning(s)'.format(
-            errors, warnings) if diagnostics else 'Wiremark: preview up to date')
+        if self.needs_node:
+            self.source.set_status('wiremark', 'Wiremark: preview needs Node.js {}+'.format(NODE_MINIMUM_MAJOR))
+        else:
+            self.source.set_status('wiremark', 'Wiremark: {} error(s), {} warning(s)'.format(
+                errors, warnings) if diagnostics else 'Wiremark: preview up to date')
 
     def close(self, close_sheet=True):
         if self.closed:
@@ -359,6 +645,9 @@ class Preview:
         for settings in self.appearance_settings:
             settings.clear_on_change(self.appearance_tag)
         self.appearance_settings = []
+        if self.node_settings is not None:
+            self.node_settings.clear_on_change(self.node_tag)
+            self.node_settings = None
         self.generation += 1
         with self.lock:
             self.pending = None
@@ -462,6 +751,36 @@ class WiremarkRefreshPreviewCommand(sublime_plugin.WindowCommand):
         if state:
             state.invalidate_cache()
             state.schedule(0)
+
+
+def recheck_node():
+    """Forget cached Node detection and re-render every open preview."""
+    reset_node_cache()
+    for preview in list(PREVIEWS.values()):
+        preview.invalidate_cache()
+        preview.schedule(0)
+
+
+class WiremarkRetryNodeCommand(sublime_plugin.WindowCommand):
+    def run(self):
+        recheck_node()
+
+
+class WiremarkDownloadNodeCommand(sublime_plugin.WindowCommand):
+    def run(self):
+        webbrowser.open(NODE_DOWNLOAD_URL)
+
+
+class WiremarkSetNodePathCommand(sublime_plugin.WindowCommand):
+    def run(self):
+        def done(value):
+            preferences = sublime.load_settings(SETTINGS)
+            preferences.set('node_path', value.strip())
+            sublime.save_settings(SETTINGS)
+            recheck_node()
+        hint = 'C:\\Program Files\\nodejs\\node.exe' if sublime.platform() == 'windows' else '/usr/local/bin/node'
+        self.window.show_input_panel('Path to Node.js {}+ (e.g. {}; empty = detect):'.format(NODE_MINIMUM_MAJOR, hint),
+                                     setting('node_path', '') or '', done, None, None)
 
 
 class WiremarkZoomPreviewCommand(sublime_plugin.WindowCommand):

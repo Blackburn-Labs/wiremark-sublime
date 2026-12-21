@@ -9,7 +9,8 @@ Only a published Release uploads the resulting files to that Release.
 - Enable GitHub Actions for this repository. No custom publishing secret is
   required: the publish job uses the built-in `GITHUB_TOKEN` with `contents: write`.
 - Submit the Wiremark entry in `repository.json` to the Package Control default
-  channel. It references platform assets on GitHub Releases. Approval is a
+  channel. It references one `Wiremark.sublime-package` asset on GitHub Releases
+  for all platforms. Approval is a
   one-time catalog step; later versions are discovered from subsequent Releases.
 - Until the default channel has approved the listing, users can install today
   through **Package Control: Add Repository** with the raw `repository.json` URL
@@ -17,57 +18,66 @@ Only a published Release uploads the resulting files to that Release.
 
 ## Cut a release
 
-1. Bump `VERSION` to the desired stable plugin version, for example `0.1.0`.
+1. Bump `VERSION` to the desired stable plugin version, for example `0.2.0`.
    This version is independent of the bundled Wiremark Core version.
-2. If updating the runtime, update the exact `.node-version` pin. If updating
-   Core, update `renderer/package.json` and its lockfile, regenerate the registry
-   with `npm run generate --prefix renderer`, and check the font-size adjustment.
-3. Run both test suites, commit, and push the changes to `main`.
-4. Wait for all four **Build and release** jobs to pass. Their workflow artifacts
-   are installable packages for pre-release testing; extract the workflow artifact
-   ZIP to get the `.sublime-package` file.
-5. Publish a GitHub Release with a new tag matching `VERSION`, e.g. `v0.1.0`,
+2. Add a `messages/<version>.txt` upgrade note and list it in `messages.json`
+   when users need to know about a change; Package Control shows it after
+   upgrading. `messages/install.txt` is shown on first install.
+3. If updating Core, update `renderer/package.json` and its lockfile, regenerate
+   the registry with `npm run generate --prefix renderer`, and check the
+   font-size adjustment. If updating `@resvg/resvg-wasm`, update the source link
+   in `THIRD-PARTY-NOTICES.md`.
+4. Run both test suites, commit, and push the changes to `main`.
+5. Wait for the **Build and release** test jobs and the package job to pass. The
+   `Wiremark` workflow artifact is an installable package for pre-release
+   testing; extract the workflow artifact ZIP to get `Wiremark.sublime-package`.
+6. Publish a GitHub Release with a new tag matching `VERSION`, e.g. `v0.2.0`,
    pointing at that tested commit. The workflow validates this match before
    building or uploading, to prevent publishing from an older tag.
-6. Wait for **Attach packages to GitHub Release** to succeed. Confirm the Release
-   has four `.sublime-package` assets and `SHA256SUMS.txt`.
-7. Install through Package Control and smoke-test preview, autocomplete,
-   light/dark selection, and an online share link on each supported platform.
+7. Wait for **Attach package to GitHub Release** to succeed. Confirm the Release
+   has `Wiremark.sublime-package` and `SHA256SUMS.txt`.
+8. Install through Package Control and smoke-test preview, autocomplete,
+   light/dark selection, and an online share link. Also check the setup guide
+   by setting `node_path` to a missing file, then clearing it and choosing Retry.
+   When the release removes files (as 0.2.0 removed `runtime/` and
+   `renderer/node_modules/@resvg/resvg-js*`), upgrade over the previous release
+   and confirm those paths are gone from `Packages/Wiremark`. Package Control
+   deletes files that are not in the new archive; manual installs rely on the
+   user replacing the folder.
 
-The workflow uses separate native runners for Apple Silicon macOS, Intel macOS,
-Windows x64, and Linux x64. Each build installs locked production dependencies,
-checks generated metadata, runs Python/renderer tests, downloads the exact
-Node runtime from nodejs.org, verifies its SHA-256 against the vendor manifest,
-and builds a self-contained package. A clean extraction is then rendered with
-no Node executable on `PATH` to verify the bundle is sufficient.
+The package contains no compiled native code, so one package serves every
+platform. Tests run on Linux, macOS, and Windows, and on Linux with both the
+oldest supported Node (18) and the current LTS. The package job then installs
+locked production dependencies, checks generated metadata, builds the package,
+and renders a clean extraction with Node 18. Both the build and the smoke test
+refuse any file that is a native binary (`.node`, `.exe`, `.dll`, `.so`,
+`.dylib`, or an ELF, Mach-O, or PE header); the resvg WebAssembly module is the
+only non-text code shipped.
 
-The `.no-sublime-package` marker makes Package Control extract the package so its
-bundled runtime/native PNG converter can execute. The adapter restores the
-runtime's executable bit when extraction has discarded it. Runtime and component
-licenses ship in the package; see `THIRD-PARTY-NOTICES.md`.
+The `.no-sublime-package` marker makes Package Control extract the package,
+because Node.js reads `renderer/` from disk and cannot load files from inside a
+zipped `.sublime-package`. Component licenses ship in the package; see
+`THIRD-PARTY-NOTICES.md`.
 
-The Package Control manifest selects `Wiremark-${platform}.sublime-package` for
-each supported platform. Published assets are treated as immutable. On a retry,
+The Package Control manifest lists `Wiremark.sublime-package` for all platforms
+(`"platforms": ["*"]`). Published assets are treated as immutable. On a retry,
 the upload helper skips byte-identical existing assets and refuses to replace a
 different asset with the same name. If a released build needs changing, bump the
 plugin version and publish a new tag rather than moving a tag or overwriting it.
 
 ## Build locally
 
-From the checkout, on the platform being built:
+From the checkout, on any platform, with Node.js 18+ on `PATH`:
 
 ```sh
 npm ci --prefix renderer --omit=dev
 python3 scripts/release.py check
-python3 scripts/release.py fetch-runtime --platform osx-arm64
-python3 scripts/release.py build --platform osx-arm64
-python3 scripts/release.py smoke dist/Wiremark-osx-arm64.sublime-package
+python3 scripts/release.py build
+python3 scripts/release.py smoke dist/Wiremark.sublime-package
 ```
 
-Use `osx-x64`, `windows-x64`, or `linux-x64` on the matching machine. Build output
-is ignored by Git. Do not copy a Homebrew Node binary into the package: it may
-have external dynamic-library dependencies. The helper downloads the official
-self-contained distribution and includes its license.
+Pass `--node /path/to/node` to `smoke` to test with a specific Node version.
+Build output is ignored by Git.
 
 To test a release archive manually, extract its contents into a folder named
 `Wiremark` in Sublime's Packages directory. Move an existing development symlink

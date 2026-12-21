@@ -6,8 +6,8 @@
       "details": "https://github.com/Blackburn-Labs/wiremark-sublime",
       "releases": [
         {
-          "asset": "Wiremark-${platform}.sublime-package",
-          "platforms": ["osx-arm64", "osx-x64", "windows-x64", "linux-x64"],
+          "asset": "Wiremark.sublime-package",
+          "platforms": ["*"],
           "sublime_text": ">=4088"
         }
       ]

@@ -1,15 +1,16 @@
 # Third-party components
 
-Release packages include an unmodified official Node.js runtime. Its license and
-third-party notices are included in `runtime/LICENSE`. Node.js source is available
-at https://github.com/nodejs/node at the version in `.node-version`.
+Wiremark does not include Node.js or any compiled native binary. Previews run on
+the Node.js 18+ that the user installs.
 
 The renderer includes `@wiremark/core` and its npm dependencies. Their manifests,
 source files, and license notices ship in `renderer/node_modules`.
 
-`@resvg/resvg-js` and its native binding use the Mozilla Public License 2.0. The
-license ships in `renderer/node_modules/@resvg/resvg-js/LICENSE`. Corresponding
-source for the unmodified 2.6.2 renderer is available at:
+`@resvg/resvg-wasm` uses the Mozilla Public License 2.0. Its package includes the
+unmodified WebAssembly build `renderer/node_modules/@resvg/resvg-wasm/index_bg.wasm`.
+The npm package does not include a license file, so the license text ships in
+`renderer/licenses/resvg-MPL-2.0.txt`. Corresponding source for the unmodified
+2.6.2 release is available at:
 https://github.com/yisibl/resvg-js/tree/v2.6.2
 
 Bundled Comic Neue and Noto Sans Symbols 2 fonts use the SIL Open Font License.

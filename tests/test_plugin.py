@@ -19,9 +19,11 @@ class Settings(dict):
         self[key] = value
 
     def add_on_change(self, tag, callback):
+        self.__dict__.setdefault('callbacks', {})[tag] = callback
         self.callback = callback
 
     def clear_on_change(self, tag):
+        self.__dict__.setdefault('callbacks', {}).pop(tag, None)
         self.callback = None
 
     def has(self, key):
@@ -38,6 +40,7 @@ fake_sublime = types.ModuleType('sublime')
 fake_sublime.Region = Region
 fake_sublime.load_settings = lambda _: Settings()
 fake_sublime.set_timeout = lambda callback, delay=0: callback()
+fake_sublime.platform = lambda: 'osx'
 fake_sublime.DRAW_SQUIGGLY_UNDERLINE = 1
 fake_sublime.DRAW_NO_FILL = 2
 fake_sublime.DRAW_NO_OUTLINE = 4
@@ -255,6 +258,70 @@ class PluginTests(unittest.TestCase):
         process.kill.assert_called_once()
         self.assertEqual(process.communicate.call_count, 2)
         self.assertIsNone(state.process)
+
+    def fake_process(self, returncode, output=b'', errors=b''):
+        process = unittest.mock.Mock(returncode=returncode)
+        process.communicate.return_value = (output, errors)
+        return process
+
+    def test_crashed_renderer_is_retried_once_without_liftoff(self):
+        state = self.state()
+        crashed = self.fake_process(-10, b'', b'')
+        good = self.fake_process(0, b'{"ok": true, "png": "x"}')
+        crashed.communicate.return_value = (b'', b'Bus error: 10')
+        with patch.object(plugin, 'node_command', return_value='/n/node'), \
+             patch.object(plugin.subprocess, 'Popen', side_effect=[crashed, good]) as popen, \
+             patch('builtins.print') as console:
+            self.assertTrue(plugin.run_renderer({'source': 'Wireframe mobile'}, state)['ok'])
+        logged = console.call_args.args[0]
+        self.assertIn('-10', logged)
+        self.assertIn('Bus error: 10', logged)
+        self.assertEqual(popen.call_args_list[0].args[0][1:2], [str(plugin.ROOT / 'renderer/render.mjs')])
+        self.assertEqual(popen.call_args_list[1].args[0][:2], ['/n/node', '--no-liftoff'])
+
+    def test_reported_render_errors_and_repeated_crashes_are_not_retried_again(self):
+        state = self.state()
+        failed = self.fake_process(1, b'{"ok": false, "error": "bad"}')
+        with patch.object(plugin, 'node_command', return_value='/n/node'), \
+             patch.object(plugin.subprocess, 'Popen', return_value=failed) as popen:
+            self.assertFalse(plugin.run_renderer({'source': 'x'}, state)['ok'])
+            self.assertEqual(popen.call_count, 1)
+        with patch.object(plugin, 'node_command', return_value='/n/node'), \
+             patch.object(plugin.subprocess, 'Popen', return_value=self.fake_process(-10, b'', b'Bus error')) as popen, \
+             patch('builtins.print'):
+            with self.assertRaisesRegex(ValueError, 'Bus error'):
+                plugin.run_renderer({'source': 'x'}, state)
+            self.assertEqual(popen.call_count, 2)
+
+    def test_only_signal_deaths_count_as_crashes(self):
+        self.assertTrue(plugin.crashed(-10))
+        self.assertFalse(plugin.crashed(0))
+        self.assertFalse(plugin.crashed(1))
+        self.assertFalse(plugin.crashed(3))
+        with patch.object(plugin.os, 'name', 'nt'):
+            self.assertTrue(plugin.crashed(0xC0000005))
+            self.assertFalse(plugin.crashed(3))
+            self.assertFalse(plugin.crashed(1))
+
+    def test_non_signal_exit_without_output_is_not_retried(self):
+        state = self.state()
+        with patch.object(plugin, 'node_command', return_value='/n/node'), \
+             patch.object(plugin.subprocess, 'Popen', return_value=self.fake_process(3, b'', b'boom')) as popen:
+            with self.assertRaisesRegex(ValueError, 'boom'):
+                plugin.run_renderer({'source': 'x'}, state)
+        self.assertEqual(popen.call_count, 1)
+
+    def test_render_killed_by_closing_the_preview_is_not_retried(self):
+        state = self.state()
+        process = self.fake_process(-9)
+        def killed(*args, **kwargs):
+            state.closed = True
+            return (b'', b'')
+        process.communicate.side_effect = killed
+        with patch.object(plugin, 'node_command', return_value='/n/node'), \
+             patch.object(plugin.subprocess, 'Popen', return_value=process) as popen:
+            self.assertIsNone(plugin.run_renderer({'source': 'x'}, state))
+            self.assertEqual(popen.call_count, 1)
 
     def test_closing_preview_cancels_work_and_clears_diagnostics(self):
         state = self.state()
@@ -514,17 +581,446 @@ class PluginTests(unittest.TestCase):
                 plugin.WiremarkEventListener().on_modified(view)
                 configure.assert_called_once_with(view)
 
-    def test_bundled_runtime_is_preferred_without_a_global_node(self):
+
+POSIX_ONLY = unittest.skipIf(plugin.os.name == 'nt', 'POSIX shells and install locations')
+
+
+class NodeDetectionTests(unittest.TestCase):
+    """node_path, then PATH, known locations, and a cached login-shell lookup."""
+
+    def setUp(self):
+        plugin.reset_node_cache()
+        self.addCleanup(plugin.reset_node_cache)
+
+    def detect(self, node_path='', which=None, files=(), shell=None, versions=None):
+        versions = versions or {}
+        lookups = []
+
+        def login_shell():
+            lookups.append(True)
+            return shell
+        with patch.object(plugin, 'setting', side_effect=lambda name, default=None: node_path if name == 'node_path' else default), \
+             patch.object(plugin.shutil, 'which', return_value=which), \
+             patch.object(plugin.os.path, 'isfile', side_effect=lambda path: path in files), \
+             patch.object(plugin, 'login_shell_node', side_effect=login_shell), \
+             patch.object(plugin, 'node_version', side_effect=lambda path: versions.get(path, (None, 'not found'))):
+            try:
+                return plugin.node_command(), lookups
+            except plugin.NodeSetupError as error:
+                return error, lookups
+
+    def test_configured_node_path_wins_and_skips_discovery(self):
+        found, lookups = self.detect('/custom/node', which='/path/node', files={'/custom/node'},
+                                     versions={'/custom/node': (20, 'v20.1.0'), '/path/node': (22, 'v22.0.0')})
+        self.assertEqual(found, '/custom/node')
+        self.assertEqual(lookups, [])
+
+    def test_missing_node_path_file_is_reported_without_falling_back(self):
+        error, _ = self.detect('/gone/node', which='/path/node', versions={'/path/node': (22, 'v22.0.0')})
+        self.assertEqual(error.kind, 'bad_path')
+        self.assertEqual(error.path, '/gone/node')
+
+    def test_node_path_that_is_a_folder_or_not_a_file_says_so(self):
         import tempfile
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            binary = root / 'runtime' / ('node.exe' if plugin.os.name == 'nt' else 'node')
-            binary.parent.mkdir()
-            binary.write_bytes(b'bundled-runtime')
-            binary.chmod(0o644)
-            with patch.object(plugin, 'ROOT', root), patch.object(plugin, 'setting', return_value=''), \
-                 patch.object(plugin.shutil, 'which') as discover:
-                self.assertEqual(plugin.node_command(), str(binary))
-                discover.assert_not_called()
-            if plugin.os.name != 'nt':
-                self.assertTrue(plugin.os.access(str(binary), plugin.os.X_OK))
+            cases = [(temp, 'a folder')]
+            if hasattr(plugin.os, 'mkfifo'):
+                fifo = plugin.os.path.join(temp, 'fifo')
+                plugin.os.mkfifo(fifo)
+                cases.append((fifo, 'not a file'))
+            cases.append((plugin.os.path.join(temp, 'missing'), 'does not exist'))
+            for path, detail in cases:
+                with patch.object(plugin, 'setting', side_effect=lambda name, default=None: path if name == 'node_path' else default):
+                    with self.assertRaises(plugin.NodeSetupError) as caught:
+                        plugin.node_command()
+                self.assertEqual((caught.exception.kind, caught.exception.detail), ('bad_path', detail))
+        folder = plugin.setup_guide(plugin.NodeSetupError('bad_path', '/usr/local/bin', 'a folder'), 'osx')
+        self.assertIn('points to the folder <code>/usr/local/bin</code>', folder)
+        self.assertNotIn('does not exist', folder)
+        self.assertIn('which is not a file', plugin.setup_guide(plugin.NodeSetupError('bad_path', '/x', 'not a file'), 'osx'))
+        self.assertIn('which does not exist', plugin.setup_guide(plugin.NodeSetupError('bad_path', '/x', 'does not exist'), 'osx'))
+
+    def test_leftover_bundled_runtime_from_0_1_is_never_used(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp:
+            runtime = Path(temp) / 'runtime' / ('node.exe' if plugin.os.name == 'nt' else 'node')
+            runtime.parent.mkdir()
+            runtime.write_text('#!/bin/sh\necho v24.0.0\n')
+            runtime.chmod(0o755)
+            # Real file system: only discovery outside the package is disabled.
+            with patch.object(plugin, 'ROOT', Path(temp)), \
+                 patch.object(plugin, 'setting', return_value=''), \
+                 patch.object(plugin.shutil, 'which', return_value=None), \
+                 patch.object(plugin, 'KNOWN_NODE_PATHS', ()), \
+                 patch.object(plugin, 'windows_node_paths', return_value=[]), \
+                 patch.object(plugin, 'login_shell_node', return_value=None):
+                with self.assertRaises(plugin.NodeSetupError) as caught:
+                    plugin.node_command()
+        self.assertEqual(caught.exception.kind, 'missing')
+
+    def test_too_old_node_path_is_reported_without_falling_back(self):
+        error, _ = self.detect('/old/node', which='/path/node', files={'/old/node'},
+                               versions={'/old/node': (16, 'v16.20.0'), '/path/node': (22, 'v22.0.0')})
+        self.assertEqual((error.kind, error.detail), ('too_old', 'v16.20.0'))
+
+    def test_unrunnable_node_path_is_reported(self):
+        error, _ = self.detect('/bad/node', files={'/bad/node'}, versions={'/bad/node': (None, 'Permission denied')})
+        self.assertEqual((error.kind, error.detail), ('broken', 'Permission denied'))
+
+    def test_path_is_used_before_known_locations_and_login_shell(self):
+        found, lookups = self.detect(which='/path/node', files={'/usr/local/bin/node'}, shell='/shell/node',
+                                     versions={'/path/node': (18, 'v18.0.0'), '/usr/local/bin/node': (22, 'v22.0.0')})
+        self.assertEqual(found, '/path/node')
+        self.assertEqual(lookups, [])
+
+    @POSIX_ONLY
+    def test_known_locations_are_checked_in_order_before_login_shell(self):
+        versions = {path: (20, 'v20.0.0') for path in plugin.KNOWN_NODE_PATHS}
+        found, lookups = self.detect(files=set(plugin.KNOWN_NODE_PATHS[1:]), shell='/shell/node', versions=versions)
+        self.assertEqual(found, '/usr/local/bin/node')
+        self.assertEqual(lookups, [])
+        self.assertEqual(plugin.KNOWN_NODE_PATHS, ('/opt/homebrew/bin/node', '/usr/local/bin/node', '/usr/bin/node'))
+
+    @POSIX_ONLY
+    def test_login_shell_is_the_last_resort(self):
+        found, lookups = self.detect(shell='/home/me/.nvm/versions/node/v20.0.0/bin/node',
+                                     versions={'/home/me/.nvm/versions/node/v20.0.0/bin/node': (20, 'v20.0.0')})
+        self.assertEqual(found, '/home/me/.nvm/versions/node/v20.0.0/bin/node')
+        self.assertEqual(lookups, [True])
+
+    @POSIX_ONLY
+    def test_old_system_node_falls_through_to_a_newer_login_shell_node(self):
+        found, _ = self.detect(files={'/usr/bin/node'}, shell='/nvm/node',
+                               versions={'/usr/bin/node': (12, 'v12.22.9'), '/nvm/node': (20, 'v20.0.0')})
+        self.assertEqual(found, '/nvm/node')
+
+    def test_only_old_node_reports_too_old_with_its_version(self):
+        error, _ = self.detect(which='/usr/bin/node', versions={'/usr/bin/node': (16, 'v16.20.0')})
+        self.assertEqual((error.kind, error.path, error.detail), ('too_old', '/usr/bin/node', 'v16.20.0'))
+        self.assertIn('too old', str(error))
+
+    def test_nothing_found_reports_missing(self):
+        error, _ = self.detect()
+        self.assertEqual(error.kind, 'missing')
+
+    def test_login_shell_is_skipped_on_windows(self):
+        with patch.object(plugin.os, 'name', 'nt'), patch.object(plugin.subprocess, 'Popen') as popen:
+            self.assertIsNone(plugin.login_shell_node())
+            popen.assert_not_called()
+
+    def test_shell_output_is_read_only_after_the_marker(self):
+        marker = plugin.SHELL_MARKER.encode()
+        with patch.object(plugin.os.path, 'isfile', side_effect=lambda path: path in ('/real/node', '/etc/motd')):
+            parse = plugin.parse_shell_output
+            self.assertEqual(parse(b'/etc/motd\nWelcome\n\n' + marker + b'\n/real/node\n'), '/real/node')
+            self.assertIsNone(parse(b'/etc/motd\n/real/node\n'))  # No marker: never guess.
+            self.assertIsNone(parse(b'\n' + marker + b'\nnode: aliased to lazy_nvm\n'))
+            self.assertIsNone(parse(b'\n' + marker + b'\n'))
+            self.assertEqual(parse(marker + b'\n/x\n' + marker + b'\n/real/node\n'), '/real/node')
+
+    def fake_shell(self, temp, body):
+        """A $SHELL that runs startup-file `body`, then the -c command like a real shell."""
+        bin_dir = Path(temp) / 'bin'
+        bin_dir.mkdir(exist_ok=True)
+        node = bin_dir / 'node'
+        node.write_text('#!/bin/sh\necho v20.0.0\n')
+        node.chmod(0o755)
+        calls = Path(temp) / 'calls'
+        shell = Path(temp) / 'shell'
+        shell.write_text('#!/bin/sh\necho call >> "{}"\nPATH="{}:$PATH"\n{}\n'
+                         'for last; do :; done\neval "$last"\n'.format(calls, bin_dir, body))
+        shell.chmod(0o755)
+        return str(shell), str(node), calls
+
+    @POSIX_ONLY
+    def test_real_login_shell_lookup_ignores_banners_and_is_cached_until_reset(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp:
+            shell, node, calls = self.fake_shell(temp, 'echo "motd: /etc/hosts"')
+            with patch.dict(plugin.os.environ, {'SHELL': shell}):
+                self.assertEqual(plugin.login_shell_node(), node)
+                self.assertEqual(plugin.login_shell_node(), node)
+                self.assertEqual(calls.read_text().count('call'), 1)
+                plugin.reset_node_cache()
+                self.assertEqual(plugin.login_shell_node(), node)
+                self.assertEqual(calls.read_text().count('call'), 2)
+
+    @POSIX_ONLY
+    def test_real_background_job_in_a_startup_file_does_not_block_or_lose_the_path(self):
+        import tempfile
+        import time
+        with tempfile.TemporaryDirectory() as temp:
+            shell, node, _ = self.fake_shell(temp, '( sleep 30 ) &')
+            started = time.monotonic()
+            with patch.dict(plugin.os.environ, {'SHELL': shell}):
+                self.assertEqual(plugin.login_shell_node(), node)
+            self.assertLess(time.monotonic() - started, 3)
+
+    @POSIX_ONLY
+    def test_real_shell_that_hangs_after_printing_keeps_the_path(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp:
+            shell, node, _ = self.fake_shell(temp, '')
+            Path(shell).write_text(Path(shell).read_text() + 'sleep 30\n')
+            # Not shorter: macOS scans a new executable on first launch (~0.15s+).
+            with patch.dict(plugin.os.environ, {'SHELL': shell}), \
+                 patch.object(plugin, 'SHELL_TIMEOUT_SECONDS', 2):
+                self.assertEqual(plugin.login_shell_node(), node)
+
+    @POSIX_ONLY
+    def test_real_login_shell_lookup_with_a_hanging_startup_file_is_bounded(self):
+        import tempfile
+        import time
+        with tempfile.TemporaryDirectory() as temp:
+            shell, _, _ = self.fake_shell(temp, 'sleep 30 &\nsleep 30')
+            started = time.monotonic()
+            with patch.dict(plugin.os.environ, {'SHELL': shell}), \
+                 patch.object(plugin, 'SHELL_TIMEOUT_SECONDS', 0.5):
+                self.assertIsNone(plugin.login_shell_node())
+            self.assertLess(time.monotonic() - started, 5)
+            self.assertEqual(plugin.SHELL_NODE, [None])
+
+    @POSIX_ONLY
+    def test_reset_during_a_lookup_discards_its_stale_result(self):
+        import tempfile
+        real_popen = plugin.subprocess.Popen
+
+        def popen(*args, **kwargs):
+            plugin.reset_node_cache()  # Retry clicked while the shell runs.
+            return real_popen(*args, **kwargs)
+        with tempfile.TemporaryDirectory() as temp:
+            shell, node, _ = self.fake_shell(temp, '')
+            with patch.dict(plugin.os.environ, {'SHELL': shell}), \
+                 patch.object(plugin.subprocess, 'Popen', side_effect=popen):
+                self.assertEqual(plugin.login_shell_node(), node)
+        self.assertEqual(plugin.SHELL_NODE, [])
+
+    @POSIX_ONLY
+    def test_unset_shell_falls_back_to_the_account_shell(self):
+        import pwd
+        environment = {key: value for key, value in plugin.os.environ.items() if key != 'SHELL'}
+        with patch.dict(plugin.os.environ, environment, clear=True), \
+             patch.object(plugin.subprocess, 'Popen', side_effect=OSError('stop')) as popen:
+            plugin.login_shell_node()
+        self.assertEqual(popen.call_args.args[0][0], pwd.getpwuid(plugin.os.getuid()).pw_shell)
+        self.assertEqual(popen.call_args.args[0][1:4], ['-l', '-i', '-c'])
+
+    def test_windows_checks_installer_and_volta_locations_after_path(self):
+        program_files = plugin.os.path.join('C:\\Program Files', 'nodejs\\node.exe')
+        volta = plugin.os.path.join('C:\\Users\\me\\AppData\\Local', 'Volta\\bin\\node.exe')
+        environment = {'ProgramFiles': 'C:\\Program Files', 'LOCALAPPDATA': 'C:\\Users\\me\\AppData\\Local'}
+        with patch.object(plugin.os, 'name', 'nt'), patch.dict(plugin.os.environ, environment):
+            found, lookups = self.detect(files={program_files, volta},
+                                         versions={program_files: (16, 'v16.0.0'), volta: (20, 'v20.0.0')})
+            self.assertEqual(found, volta)
+            found, _ = self.detect(which='C:\\bin\\node.exe', files={program_files},
+                                   versions={'C:\\bin\\node.exe': (22, 'v22.0.0'), program_files: (20, 'v20.0.0')})
+            self.assertEqual(found, 'C:\\bin\\node.exe')
+        self.assertEqual(lookups, [])
+
+    def completed(self, stdout=b'', returncode=0, stderr=b''):
+        return subprocess.CompletedProcess([], returncode, stdout, stderr)
+
+    def test_version_is_parsed_and_cached_per_path_until_reset(self):
+        with patch.object(plugin.os, 'stat', return_value=unittest.mock.Mock(st_mtime_ns=1, st_size=2)), \
+             patch.object(plugin.subprocess, 'run', return_value=self.completed(b'v18.19.1\n')) as run:
+            self.assertEqual(plugin.node_version('/a/node'), (18, 'v18.19.1'))
+            self.assertEqual(plugin.node_version('/a/node'), (18, 'v18.19.1'))
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[0], ['/a/node', '--version'])
+            self.assertEqual(run.call_args.kwargs['timeout'], plugin.VERSION_TIMEOUT_SECONDS)
+            self.assertEqual(run.call_args.kwargs['cwd'], str(plugin.ROOT / 'renderer'))
+            plugin.node_version('/b/node')
+            self.assertEqual(run.call_count, 2)
+            plugin.reset_node_cache()
+            plugin.node_version('/a/node')
+            self.assertEqual(run.call_count, 3)
+
+    def test_replaced_executable_is_checked_again(self):
+        stats = [unittest.mock.Mock(st_mtime_ns=1, st_size=2), unittest.mock.Mock(st_mtime_ns=5, st_size=2)]
+        with patch.object(plugin.os, 'stat', side_effect=stats), \
+             patch.object(plugin.subprocess, 'run', side_effect=[self.completed(b'v16.0.0'), self.completed(b'v20.0.0')]):
+            self.assertEqual(plugin.node_version('/a/node')[0], 16)
+            self.assertEqual(plugin.node_version('/a/node')[0], 20)
+
+    def test_unusable_version_output_is_an_error(self):
+        cases = [self.completed(b'hello'), self.completed(b'', 1, b'bad CPU type'),
+                 subprocess.TimeoutExpired('node', 5), PermissionError('Permission denied')]
+        for outcome in cases:
+            plugin.reset_node_cache()
+            kwargs = {'side_effect': outcome} if isinstance(outcome, Exception) else {'return_value': outcome}
+            with patch.object(plugin.os, 'stat', return_value=unittest.mock.Mock(st_mtime_ns=1, st_size=2)), \
+                 patch.object(plugin.subprocess, 'run', **kwargs):
+                major, detail = plugin.node_version('/a/node')
+            self.assertIsNone(major)
+            self.assertTrue(detail)
+
+    def test_version_check_against_the_real_node(self):
+        node = plugin.shutil.which('node')
+        if not node:
+            self.skipTest('Node.js is not installed')
+        major, text = plugin.node_version(node)
+        self.assertGreaterEqual(major, plugin.NODE_MINIMUM_MAJOR, text)
+
+    @POSIX_ONLY
+    def test_real_too_old_executable_is_detected(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp:
+            node = Path(temp) / 'node'
+            node.write_text('#!/bin/sh\necho v16.20.2\n')
+            node.chmod(0o755)
+            with patch.object(plugin, 'setting', side_effect=lambda name, default=None: str(node) if name == 'node_path' else default):
+                with self.assertRaises(plugin.NodeSetupError) as caught:
+                    plugin.node_command()
+        self.assertEqual((caught.exception.kind, caught.exception.detail), ('too_old', 'v16.20.2'))
+
+
+class SetupGuideTests(unittest.TestCase):
+    def setUp(self):
+        plugin.reset_node_cache()
+        self.addCleanup(plugin.reset_node_cache)
+
+    def test_guide_explains_the_requirement_and_offers_the_three_actions(self):
+        for kind in ('missing', 'bad_path', 'too_old', 'broken'):
+            for platform in ('osx', 'windows', 'linux'):
+                guide = plugin.setup_guide(plugin.NodeSetupError(kind, '/x/node', 'v16.0.0'), platform)
+                self.assertIn('Wiremark needs Node.js 18 or newer to draw previews', guide)
+                self.assertIn('href="subl:wiremark_download_node"', guide)
+                self.assertIn('href="subl:wiremark_set_node_path"', guide)
+                self.assertIn('href="subl:wiremark_retry_node"', guide)
+                self.assertIn('Highlighting and autocomplete already work', guide)
+                self.assertIn('which node' if platform != 'windows' else 'where node', guide)
+
+    def test_guide_describes_each_problem(self):
+        self.assertIn('could not find Node.js', plugin.setup_guide(plugin.NodeSetupError('missing'), 'osx'))
+        self.assertIn('does not exist', plugin.setup_guide(plugin.NodeSetupError('bad_path', '/x'), 'osx'))
+        old = plugin.setup_guide(plugin.NodeSetupError('too_old', '/usr/bin/node', 'v12.22.9'), 'linux')
+        self.assertIn('v12.22.9', old)
+        self.assertIn('too old', old)
+
+    def test_guide_has_os_specific_install_steps(self):
+        error = plugin.NodeSetupError('missing')
+        self.assertIn('brew install node', plugin.setup_guide(error, 'osx'))
+        self.assertIn('Windows installer', plugin.setup_guide(error, 'windows'))
+        linux = plugin.setup_guide(error, 'linux')
+        self.assertIn('distribution is often older than 18', linux)
+
+    def test_guide_escapes_paths_and_errors(self):
+        guide = plugin.setup_guide(plugin.NodeSetupError('broken', '/a<i>/node', '<script>'), 'osx')
+        self.assertNotIn('<i>', guide)
+        self.assertNotIn('<script>', guide)
+        self.assertIn('/a&lt;i&gt;/node', guide)
+
+    def test_missing_node_shows_one_guide_instead_of_errors_and_no_popup(self):
+        state = PluginTests.state(None)
+        state.pending = (3, [Block('a', 0, 1, 1), Block('b', 2, 3, 3)], 600, 'light', 1, 0)
+        error_message = unittest.mock.Mock()
+        with patch.object(plugin, 'node_command', side_effect=plugin.NodeSetupError('missing')), \
+             patch.object(plugin, 'ROOT', Path(__file__).parent.parent), \
+             patch.object(fake_sublime, 'error_message', error_message, create=True), \
+             patch.object(plugin.subprocess, 'Popen') as popen:
+            state.work()
+            popen.assert_not_called()
+        error_message.assert_not_called()
+        self.assertEqual(state.sheet.contents.count('class="setup"'), 1)
+        self.assertNotIn('class="error"', state.sheet.contents)
+        self.assertIn('subl:wiremark_preview_menu', state.sheet.contents)
+        self.assertIn('needs Node.js 18+', state.source.status)
+        self.assertTrue(state.needs_node)
+        self.assertEqual(state.cache, {})
+
+    def test_retry_rechecks_without_restart_and_renders(self):
+        state = PluginTests.state(None)
+        plugin.NODE_VERSIONS[('/x', 1, 1)] = (None, 'stale')
+        plugin.SHELL_NODE[:] = [None]
+        state.cache = {'old': 'result'}
+        epoch = state.cache_epoch
+        with patch.dict(plugin.PREVIEWS, {state.window.id(): state}, clear=True), \
+             patch.object(state, 'schedule') as schedule:
+            plugin.WiremarkRetryNodeCommand().run()
+        self.assertEqual(plugin.NODE_VERSIONS, {})
+        self.assertEqual(plugin.SHELL_NODE, [])
+        self.assertEqual(state.cache, {})
+        self.assertGreater(state.cache_epoch, epoch)
+        schedule.assert_called_once_with(0)
+
+    def test_retry_after_installing_node_replaces_the_guide_with_the_diagram(self):
+        state = PluginTests.state(None)
+        job = (3, [Block('Wireframe mobile', 0, 1, 1)], 600, 'light', 1, 0)
+        state.pending = job
+        with patch.object(plugin, 'node_command', side_effect=plugin.NodeSetupError('missing')):
+            state.work()
+        self.assertTrue(state.needs_node)
+        state.pending = job
+        state.work()  # Real Node and renderer.
+        self.assertIn('data:image/png;base64,', state.sheet.contents)
+        self.assertNotIn('class="setup"', state.sheet.contents)
+        self.assertFalse(state.needs_node)
+        self.assertIn('up to date', state.source.status)
+
+    def test_only_wiremark_settings_changes_recheck_while_the_guide_is_shown(self):
+        state = PluginTests.state(None)
+        wiremark, preferences = Settings(), Settings()
+        state.observed_theme = plugin.preview_theme(state.source)
+        with patch.object(fake_sublime, 'load_settings',
+                          side_effect=lambda name: wiremark if name == plugin.SETTINGS else preferences):
+            state.watch_appearance()
+        node_callback = wiremark.callbacks[state.node_tag]
+        with patch.object(state, 'schedule') as schedule:
+            node_callback()
+            schedule.assert_not_called()
+            state.needs_node = True
+            state.appearance_changed()  # Preferences or view settings: theme unchanged.
+            preferences.callbacks[state.appearance_tag]()
+            state.source.options.callbacks[state.appearance_tag]()
+            schedule.assert_not_called()
+            node_callback()
+            schedule.assert_called_once_with(0)
+        state.close(False)
+        self.assertNotIn(state.node_tag, wiremark.callbacks)
+
+    def test_set_node_path_saves_the_setting_and_rechecks(self):
+        preferences = Settings(node_path='')
+        command = plugin.WiremarkSetNodePathCommand()
+        command.window = unittest.mock.Mock()
+        with patch.object(fake_sublime, 'load_settings', return_value=preferences), \
+             patch.object(fake_sublime, 'save_settings', create=True) as save, \
+             patch.object(plugin, 'recheck_node') as recheck:
+            command.run()
+            done = command.window.show_input_panel.call_args.args[2]
+            done('  /usr/local/bin/node  ')
+        self.assertEqual(preferences['node_path'], '/usr/local/bin/node')
+        save.assert_called_once()
+        recheck.assert_called_once()
+
+    def test_download_opens_nodejs_org(self):
+        with patch.object(plugin.webbrowser, 'open') as browser:
+            plugin.WiremarkDownloadNodeCommand().run()
+        browser.assert_called_once_with('https://nodejs.org/en/download')
+
+    def test_highlighting_completion_and_startup_never_look_for_node(self):
+        view = View()
+        text = 'Wireframe mobile\n  Butt'
+        view.substr = lambda region: text[region.a:region.b]
+        view.size = lambda: len(text)
+        view.sel = lambda: [unittest.mock.Mock(begin=lambda: len(text))]
+        view.line = lambda point: unittest.mock.Mock(begin=lambda: 17)
+        window = unittest.mock.Mock()
+        window.id.return_value = 12345
+        view.editor_window = window
+        listener = plugin.WiremarkEventListener()
+        with patch.object(plugin, 'node_command') as node, \
+             patch.object(fake_sublime, 'INHIBIT_WORD_COMPLETIONS', 8, create=True), \
+             patch.object(fake_sublime, 'INHIBIT_EXPLICIT_COMPLETIONS', 16, create=True), \
+             patch.object(plugin.subprocess, 'Popen') as popen, \
+             patch.object(plugin.subprocess, 'run') as run, \
+             patch.dict(plugin.PREVIEWS, {}, clear=True):
+            listener.on_load(view)
+            listener.on_activated(view)
+            listener.on_modified(view)
+            completions = listener.on_query_completions(view, 'Butt', [len(text)])
+            self.assertIn('Button', [value for _, value in completions[0]])
+            plugin.configure_view(view)
+            node.assert_not_called()
+            popen.assert_not_called()
+            run.assert_not_called()

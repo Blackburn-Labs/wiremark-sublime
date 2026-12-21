@@ -16,26 +16,48 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'release' }}
 
 jobs:
-  build:
-    name: Test and package (${{ matrix.platform }})
+  test:
+    # The package ships no compiled code, so tests run on each OS to cover
+    # Node detection, and on the oldest supported Node (18) plus current LTS.
+    name: Test (${{ matrix.runner }}, Node ${{ matrix.node }})
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: osx-arm64
-            runner: macos-15
-          - platform: osx-x64
-            runner: macos-15-intel
-          - platform: windows-x64
-            runner: windows-2022
-          - platform: linux-x64
-            runner: ubuntu-22.04
+          - runner: ubuntu-22.04
+            node: "18"
+          - runner: ubuntu-22.04
+            node: lts/*
+          - runner: macos-15
+            node: lts/*
+          - runner: windows-2022
+            node: lts/*
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .node-version
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install locked renderer dependencies
+        run: npm ci --prefix renderer --omit=dev
+      - name: Test adapter and renderer
+        run: |
+          python -m unittest discover -s tests -v
+          npm test --prefix renderer
+
+  build:
+    name: Package (all platforms)
+    needs: test
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "18"
           package-manager-cache: false
       - uses: actions/setup-python@v7
         with:
@@ -50,24 +72,23 @@ jobs:
         run: |
           npm run generate --prefix renderer
           git diff --exit-code -- lib/metadata.json
-      - name: Test adapter and renderer
+      - name: Build the package
+        run: python scripts/release.py build
+      - name: Smoke test clean extracted package with the minimum Node
+        run: python scripts/release.py smoke dist/Wiremark.sublime-package
+      - name: Check the crash-retry flag is accepted by Node 18
+        # lib/plugin.py retries a crashed render with --no-liftoff.
         run: |
-          python -m unittest discover -s tests -v
-          npm test --prefix renderer
-      - name: Fetch verified official runtime
-        run: python scripts/release.py fetch-runtime --platform ${{ matrix.platform }}
-      - name: Build self-contained package
-        run: python scripts/release.py build --platform ${{ matrix.platform }}
-      - name: Smoke test clean extracted package
-        run: python scripts/release.py smoke dist/Wiremark-${{ matrix.platform }}.sublime-package
+          echo '{"source": "Wireframe mobile"}' | node --no-liftoff renderer/render.mjs > no-liftoff.json
+          python -c "import json; assert json.load(open('no-liftoff.json'))['ok']"
       - uses: actions/upload-artifact@v7
         with:
-          name: Wiremark-${{ matrix.platform }}
-          path: dist/*.sublime-package
+          name: Wiremark
+          path: dist/Wiremark.sublime-package
           if-no-files-found: error
 
   publish:
-    name: Attach packages to GitHub Release
+    name: Attach package to GitHub Release
     if: github.event_name == 'release'
     needs: build
     runs-on: ubuntu-22.04
@@ -80,8 +101,7 @@ jobs:
           python-version: "3.12"
       - uses: actions/download-artifact@v8
         with:
-          pattern: Wiremark-*
-          merge-multiple: true
+          name: Wiremark
           path: dist
       - name: Upload verified release assets
         run: python scripts/release.py publish --tag "$RELEASE_TAG" --repository "$GITHUB_REPOSITORY"

@@ -3,13 +3,15 @@
   "version": "0.1.0-prototype",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "generate": "node generate-metadata.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@wiremark/core": "0.3.0",
-    "@resvg/resvg-js": "2.6.2"
+    "@resvg/resvg-wasm": "2.6.2",
+    "@wiremark/core": "0.3.0"
   }
 }

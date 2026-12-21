@@ -1,4 +1,10 @@
 {
+  // Full path to a Node.js 18+ executable, used only to draw previews.
+  // Leave empty to detect it. macOS/Linux: PATH, /opt/homebrew/bin,
+  // /usr/local/bin, /usr/bin, then your login shell (nvm, fnm, Volta, asdf).
+  // Windows: PATH, %ProgramFiles%\nodejs\node.exe, then
+  // %LOCALAPPDATA%\Volta\bin\node.exe. In JSON, write each \ as \\.
+  // Find yours with `which node` (macOS/Linux) or `where node` (Windows).
   "node_path": "",
   "debounce_ms": 350,
   "render_timeout_seconds": 15,

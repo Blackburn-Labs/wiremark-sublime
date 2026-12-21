@@ -1,28 +1,21 @@
 #!/usr/bin/env python3
-"""Build, verify, and publish self-contained platform packages for Wiremark."""
+"""Build, verify, and publish the single cross-platform Wiremark package."""
 import argparse
 import hashlib
-import io
 import json
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
-import sys
-import tarfile
 import tempfile
 from urllib.parse import quote
-from urllib.request import urlopen
 import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
-TARGETS = {
-    'osx-arm64': ('darwin', 'arm64'),
-    'osx-x64': ('darwin', 'x64'),
-    'windows-x64': ('win32', 'x64'),
-    'linux-x64': ('linux', 'x64'),
-}
+PACKAGE = 'Wiremark.sublime-package'
+MACHO_MAGIC = {b'\xfe\xed\xfa\xce', b'\xfe\xed\xfa\xcf', b'\xce\xfa\xed\xfe',
+               b'\xcf\xfa\xed\xfe', b'\xca\xfe\xba\xbe'}
 
 
 def version():
@@ -43,92 +36,63 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def fetch_runtime(target, destination):
-    node_version = (ROOT / '.node-version').read_text().strip()
-    if not re.fullmatch(r'\d+\.\d+\.\d+', node_version):
-        raise ValueError('.node-version must pin an exact Node release.')
-    node_os, arch = TARGETS[target]
-    suffix = 'zip' if node_os == 'win32' else 'tar.gz'
-    stem = 'node-v{}-{}-{}'.format(node_version, 'win' if node_os == 'win32' else node_os, arch)
-    filename = stem + '.' + suffix
-    base = 'https://nodejs.org/dist/v{}/'.format(node_version)
-    with urlopen(base + 'SHASUMS256.txt', timeout=30) as response:
-        sums = dict((name.lstrip('*'), sha) for sha, name in
-                    (line.split(None, 1) for line in response.read().decode().splitlines()))
-    with urlopen(base + filename, timeout=60) as response:
-        data = response.read(120_000_001)
-    if len(data) > 120_000_000 or digest(data) != sums.get(filename):
-        raise ValueError('Official Node archive failed SHA-256 verification.')
-    destination.mkdir(parents=True, exist_ok=True)
-    executable = 'node.exe' if node_os == 'win32' else 'node'
-    members = {stem + ('/node.exe' if node_os == 'win32' else '/bin/node'): executable,
-               stem + '/LICENSE': 'LICENSE'}
-    if suffix == 'zip':
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            for member, name in members.items():
-                (destination / name).write_bytes(archive.read(member))
-    else:
-        with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as archive:
-            for member, name in members.items():
-                # Extract only exact regular-file paths, never arbitrary members.
-                entry = archive.getmember(member)
-                if not entry.isfile():
-                    raise ValueError('Unexpected archive member: ' + member)
-                (destination / name).write_bytes(archive.extractfile(entry).read())
-    (destination / executable).chmod(0o755)
-    print('Verified Node {} for {} -> {}'.format(node_version, target, destination))
+def native_binary(name, data):
+    """Return why a packaged file is compiled native code, or None."""
+    if name.endswith(('.node', '.exe', '.dll', '.so', '.dylib')) or '.so.' in name:
+        return 'native extension'
+    if data[:4] == b'\x7fELF' or data[:4] in MACHO_MAGIC or data[:2] == b'MZ':
+        return 'executable header'
+    return None
 
 
-def build(target, runtime, output):
+def build(output):
     version()
-    executable = runtime / ('node.exe' if target.startswith('windows') else 'node')
-    actual = json.loads(subprocess.check_output(
-        [str(executable.resolve()), '-p', 'JSON.stringify([process.platform,process.arch,process.versions.node])'],
-        text=True))
-    if tuple(actual[:2]) != TARGETS[target]:
-        raise ValueError('Runtime architecture does not match ' + target)
-    if actual[2] != (ROOT / '.node-version').read_text().strip():
-        raise ValueError('Runtime version differs from .node-version.')
-    if not (runtime / 'LICENSE').is_file():
-        raise ValueError('The official runtime LICENSE is required.')
     if not (ROOT / 'renderer/node_modules/@wiremark/core').is_dir():
         raise ValueError('Run npm ci --prefix renderer before packaging.')
+    if not (ROOT / 'renderer/node_modules/@resvg/resvg-wasm/index_bg.wasm').is_file():
+        raise ValueError('The resvg WASM renderer is missing; run npm ci --prefix renderer.')
     output.mkdir(parents=True, exist_ok=True)
-    archive_path = output / ('Wiremark-' + target + '.sublime-package')
+    archive_path = output / PACKAGE
     with tempfile.TemporaryDirectory(prefix='wiremark-package-') as temp:
         stage = Path(temp)
-        for name in ['wiremark.py', '.python-version', '.no-sublime-package', '.node-version',
+        for name in ['wiremark.py', '.python-version', '.no-sublime-package', 'messages.json',
                      'VERSION', 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']:
             shutil.copy2(ROOT / name, stage / name)
         for pattern in ['*.sublime-syntax', '*.sublime-settings', '*.sublime-menu', '*.sublime-commands']:
             for path in ROOT.glob(pattern):
                 shutil.copy2(path, stage / path.name)
-        for name in ['lib', 'assets', 'examples']:
+        for name in ['lib', 'assets', 'examples', 'messages']:
             shutil.copytree(ROOT / name, stage / name,
                             ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
         (stage / 'renderer').mkdir()
         for name in ['render.mjs', 'core-version.mjs', 'package.json']:
             shutil.copy2(ROOT / 'renderer' / name, stage / 'renderer' / name)
-        for name in ['fonts', 'node_modules']:
+        for name in ['fonts', 'licenses', 'node_modules']:
             shutil.copytree(ROOT / 'renderer' / name, stage / 'renderer' / name,
                             ignore=shutil.ignore_patterns('__pycache__', '.cache', '.bin', '.package-lock.json'))
-        shutil.copytree(runtime, stage / 'runtime')
         with zipfile.ZipFile(archive_path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
             for path in sorted(stage.rglob('*')):
                 if not path.is_file():
                     continue
                 relative = path.relative_to(stage).as_posix()
+                data = path.read_bytes()
+                reason = native_binary(relative, data)
+                if reason:
+                    # Package Control review: ship no opaque compiled binaries.
+                    raise ValueError('Refusing to package {} ({}).'.format(relative, reason))
                 info = zipfile.ZipInfo(relative, (2020, 1, 1, 0, 0, 0))
                 info.create_system = 3
-                mode = 0o755 if relative in ('runtime/node', 'runtime/node.exe') else 0o644
-                info.external_attr = (0o100000 | mode) << 16
+                info.external_attr = (0o100000 | 0o644) << 16
                 info.compress_type = zipfile.ZIP_DEFLATED
-                archive.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+                archive.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
     print('Built {} ({:.1f} MB)'.format(archive_path, archive_path.stat().st_size / 1_000_000))
     return archive_path
 
 
-def smoke(archive_path):
+def smoke(archive_path, node=None):
+    node = node or shutil.which('node')
+    if not node:
+        raise ValueError('The smoke test needs Node.js 18+ on PATH.')
     with tempfile.TemporaryDirectory(prefix='wiremark-install-') as temp:
         package = Path(temp) / 'Wiremark'
         package.mkdir()
@@ -137,18 +101,26 @@ def smoke(archive_path):
             for entry in archive.namelist():
                 if entry.startswith('/') or '..' in Path(entry).parts:
                     raise ValueError('Invalid package path: ' + entry)
+                reason = native_binary(entry, archive.read(entry))
+                if reason:
+                    raise ValueError('Package contains {} ({}).'.format(entry, reason))
             archive.extractall(package)
-        for required in ['.no-sublime-package', 'runtime/LICENSE', 'lib/metadata.json']:
+        for required in ['.no-sublime-package', 'messages.json', 'lib/metadata.json',
+                         'renderer/node_modules/@resvg/resvg-wasm/index_bg.wasm']:
             if not (package / required).is_file():
                 raise ValueError('Incomplete package: ' + required)
-        node = package / 'runtime' / ('node.exe' if os.name == 'nt' else 'node')
-        node.chmod(0o755)
-        env = dict(os.environ, PATH=str(package / 'no-global-tools'))
-        # A clean extraction, no checkout node_modules and no node on PATH.
+        if (package / 'runtime').exists():
+            raise ValueError('Package must not bundle a Node runtime.')
+        messages = json.loads((package / 'messages.json').read_text(encoding='utf-8'))
+        for name in messages.values():
+            if not (package / name).is_file():
+                raise ValueError('messages.json refers to a missing file: ' + name)
+        # A clean extraction run by the user's Node, outside this checkout.
+        env = dict(os.environ, PATH=str(Path(node).resolve().parent))
         for filename in ['sign-in.wiremark', 'tables-and-forms.wiremark']:
             source = (package / 'examples' / filename).read_text(encoding='utf-8')
             for theme in ['light', 'dark']:
-                child = subprocess.run([str(node), str(package / 'renderer/render.mjs')],
+                child = subprocess.run([node, str(package / 'renderer/render.mjs')],
                                        input=json.dumps({'source': source, 'theme': theme}).encode(),
                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                        cwd=temp, env=env, timeout=30, check=True)
@@ -157,15 +129,14 @@ def smoke(archive_path):
                 result = json.loads(child.stdout)
                 if not result.get('ok') or not result.get('png') or result.get('diagnostics'):
                     raise ValueError('Packaged renderer smoke failed: ' + filename)
-        print('Clean-install smoke passed with bundled runtime and an empty tool PATH.')
+        print('Clean-install smoke passed with the system Node.js and no native binaries.')
 
 
 def publish(tag, repository, output):
     check_tag(tag)
-    expected = {'Wiremark-' + target + '.sublime-package' for target in TARGETS}
     packages = {path.name: path for path in output.glob('*.sublime-package')}
-    if set(packages) != expected:
-        raise ValueError('All four platform packages must exist before publishing.')
+    if set(packages) != {PACKAGE}:
+        raise ValueError('Exactly one {} must exist before publishing.'.format(PACKAGE))
     sums = ''.join('{}  {}\n'.format(digest(packages[name].read_bytes()), name) for name in sorted(packages))
     manifest = output / 'SHA256SUMS.txt'
     manifest.write_text(sums, encoding='ascii')
@@ -189,15 +160,11 @@ def publish(tag, repository, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
-    fetch = sub.add_parser('fetch-runtime')
-    fetch.add_argument('--platform', choices=TARGETS, required=True)
-    fetch.add_argument('--destination', type=Path, default=ROOT / 'build/runtime')
     package = sub.add_parser('build')
-    package.add_argument('--platform', choices=TARGETS, required=True)
-    package.add_argument('--runtime', type=Path, default=ROOT / 'build/runtime')
     package.add_argument('--output', type=Path, default=ROOT / 'dist')
     test = sub.add_parser('smoke')
     test.add_argument('archive', type=Path)
+    test.add_argument('--node', help='Node.js 18+ executable (default: node on PATH)')
     check = sub.add_parser('check')
     check.add_argument('--tag', default=os.environ.get('RELEASE_TAG', ''))
     upload = sub.add_parser('publish')
@@ -205,12 +172,10 @@ def main():
     upload.add_argument('--repository', required=True)
     upload.add_argument('--output', type=Path, default=ROOT / 'dist')
     args = parser.parse_args()
-    if args.command == 'fetch-runtime':
-        fetch_runtime(args.platform, args.destination)
-    elif args.command == 'build':
-        build(args.platform, args.runtime, args.output)
+    if args.command == 'build':
+        build(args.output)
     elif args.command == 'smoke':
-        smoke(args.archive)
+        smoke(args.archive, args.node)
     elif args.command == 'check':
         print('Release version verified:', check_tag(args.tag))
     elif args.command == 'publish':
