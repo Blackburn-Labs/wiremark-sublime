@@ -48,8 +48,8 @@ up to date.
 
 ### Install from our GitHub repository with Package Control
 
-This uses the same released packages and automatic updates as the catalog
-installation. You add our repository once so Package Control knows where to find
+This installs the same tagged releases, with the same automatic updates, as the
+catalog installation. You add our repository once so Package Control knows where to find
 Wiremark.
 
 1. Install Package Control using the steps above if needed, and Node.js 18 or
@@ -75,18 +75,18 @@ first if you want previews.
 
 1. Open the [latest GitHub Release](https://github.com/Blackburn-Labs/wiremark-sublime/releases/latest)
    and expand **Assets** if the downloads are hidden.
-2. Download `Wiremark.sublime-package`. The same file works on macOS, Windows,
-   and Linux. Download it rather than GitHub's **Source code** files.
+2. Download **Source code (zip)**, not any other file listed there. The same
+   file works on macOS, Windows, and Linux, and includes everything the preview
+   needs; there is nothing to build.
 3. In Sublime, open the Command Palette and run **Preferences: Browse Packages**.
    This opens the correct `Packages` folder in Finder or your file manager.
 4. Quit Sublime, leaving that folder open.
-5. Extract the downloaded `.sublime-package` as a ZIP archive. If your archive
-   utility does not recognize it, rename the downloaded file to end in `.zip`
-   first. Create a folder named exactly `Wiremark` inside `Packages` and copy the
-   extracted contents into it. The file `wiremark.py` must be directly inside
-   `Packages/Wiremark`, alongside the `lib` and `renderer` folders. Extracting
-   is required because Node.js reads the renderer files from disk and cannot
-   load them from inside a zipped `.sublime-package`.
+5. Extract the ZIP. It contains one folder, named like
+   `wiremark-sublime-0.2.1`. Move it into `Packages` and rename it to exactly
+   `Wiremark`. The file `wiremark.py` must be directly inside
+   `Packages/Wiremark`, alongside the `lib` and `renderer` folders. Keep it as a
+   folder: Node.js reads the renderer files from disk and cannot load them from
+   inside a zipped `.sublime-package`.
 6. Reopen Sublime and try the preview below.
 
 Manual installations do not receive automatic updates. To update, quit Sublime
@@ -234,20 +234,21 @@ that change is not synchronized into the configured views in this version.
 The existing preview continues to render
 locally; it does not depend on these triggers.
 
-MarkdownGlance integration is separate from this standalone package. Release
-builds and publishing run through GitHub Actions; see [RELEASING.md](RELEASING.md).
+MarkdownGlance integration is separate from this standalone package. Releases
+are version tags; see [RELEASING.md](RELEASING.md).
 
 ## Development and checks
 
 ### Run from a checkout
 
-For development, install Node.js 18 or newer, npm, and Python 3 for the
-installation helper. No separate SVG converter or browser installation is needed.
+For development, install Node.js 18 or newer and Python 3 for the installation
+helper. No separate SVG converter or browser installation is needed. The
+checkout includes the built renderer (`renderer/dist/`), so the plugin runs
+without `npm`.
 
 From this checkout:
 
 ```sh
-npm ci --prefix renderer
 python3 scripts/install-local.py
 ```
 
@@ -268,15 +269,24 @@ project or launch command is necessary. Leave this checkout in place while the
 package link is installed.
 
 
+Changing the renderer needs npm. Install the locked dependencies, rebuild the
+committed files, and run both suites:
+
 ```sh
+npm ci --prefix renderer
+npm run build --prefix renderer
+npm run generate --prefix renderer
 python3 -m unittest discover -s tests -v
 npm test --prefix renderer
-npm run generate --prefix renderer
 ```
 
-Autocomplete metadata is generated from the installed Core registry; do not edit
-`lib/metadata.json` by hand. When updating Core, change the exact dependency pin,
-update the lockfile, regenerate metadata, and run both suites. The raster font
+`renderer/dist/` is the plugin's renderer: `renderer/render.mjs` and its npm
+dependencies bundled into one readable file, plus the resvg WebAssembly module
+and the dependencies' licenses. Autocomplete metadata is generated from the
+installed Core registry. Do not edit `renderer/dist/` or `lib/metadata.json` by
+hand; commit them after rebuilding. CI fails if either differs from a fresh
+build. When updating Core, change the exact dependency pin, update the lockfile,
+rebuild, regenerate metadata, and run both suites. The raster font
 adjustment follows Core 0.3.0's `size-adjust: 110%` and should be checked on upgrade.
 
 The Python adapter tests cover stale render rejection, closed panes, source

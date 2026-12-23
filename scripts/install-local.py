@@ -20,8 +20,8 @@ def main():
     args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent
     target = args.packages_dir / 'Wiremark'
-    if not (root / 'renderer/node_modules/@wiremark/core').exists():
-        parser.error('Run npm ci --prefix renderer first.')
+    if not (root / 'renderer/dist/render.mjs').exists():
+        parser.error('renderer/dist/render.mjs is missing; run npm ci --prefix renderer and npm run build --prefix renderer.')
     if target.is_symlink() and target.resolve() == root:
         print('Already installed: {}'.format(target))
         return

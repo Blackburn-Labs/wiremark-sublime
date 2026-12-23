@@ -1,85 +1,103 @@
 # Releasing Wiremark for Sublime Text
 
-The **Build and release** GitHub Actions workflow tests and packages the plugin
-on pull requests, pushes to `main`, manual runs, and published GitHub Releases.
-Only a published Release uploads the resulting files to that Release.
+A release is a version tag. Package Control lists Wiremark with `"tags": true`:
+it installs GitHub's zip of the newest `vX.Y.Z` tag, and upgrades users when a
+newer tag appears. There is no build step and no release asset to upload.
+
+The repository at a tag is the complete package. The renderer is committed,
+already built, in `renderer/dist/`. `.gitattributes` uses `export-ignore` to
+keep tests, scripts, CI configuration, and the renderer's source and build
+files out of the zip.
 
 ## One-time setup
 
-- Enable GitHub Actions for this repository. No custom publishing secret is
-  required: the publish job uses the built-in `GITHUB_TOKEN` with `contents: write`.
-- Submit the Wiremark entry in `repository.json` to the Package Control default
-  channel. It references one `Wiremark.sublime-package` asset on GitHub Releases
-  for all platforms. Approval is a
-  one-time catalog step; later versions are discovered from subsequent Releases.
-- Until the default channel has approved the listing, users can install today
-  through **Package Control: Add Repository** with the raw `repository.json` URL
-  documented in the README. This uses the same release packages and updates.
+- The Wiremark entry in the Package Control default channel
+  (`repository/w.json` in sublimehq/package_control_channel) uses
+  `"tags": true`. Approval is a one-time catalog step; later versions are found
+  from new tags.
+- `repository.json` in this repository uses the same tag-based entry. Users can
+  install from it through **Package Control: Add Repository** with the raw URL
+  documented in the README, before or instead of the catalog listing.
 
 ## Cut a release
 
-1. Bump `VERSION` to the desired stable plugin version, for example `0.2.0`.
-   This version is independent of the bundled Wiremark Core version.
+1. Bump `VERSION` to the new stable version, for example `0.2.1`. This version
+   is independent of the bundled Wiremark Core version.
 2. Add a `messages/<version>.txt` upgrade note and list it in `messages.json`
-   when users need to know about a change; Package Control shows it after
+   only when users need to know about a change; Package Control shows it after
    upgrading. `messages/install.txt` is shown on first install.
-3. If updating Core, update `renderer/package.json` and its lockfile, regenerate
-   the registry with `npm run generate --prefix renderer`, and check the
-   font-size adjustment. If updating `@resvg/resvg-wasm`, update the source link
-   in `THIRD-PARTY-NOTICES.md`.
-4. Run both test suites, commit, and push the changes to `main`.
-5. Wait for the **Build and release** test jobs and the package job to pass. The
-   `Wiremark` workflow artifact is an installable package for pre-release
-   testing; extract the workflow artifact ZIP to get `Wiremark.sublime-package`.
-6. Publish a GitHub Release with a new tag matching `VERSION`, e.g. `v0.2.0`,
-   pointing at that tested commit. The workflow validates this match before
-   building or uploading, to prevent publishing from an older tag.
-7. Wait for **Attach package to GitHub Release** to succeed. Confirm the Release
-   has `Wiremark.sublime-package` and `SHA256SUMS.txt`.
-8. Install through Package Control and smoke-test preview, autocomplete,
+3. If updating Core or `@resvg/resvg-wasm`, update the exact pins in
+   `renderer/package.json` and the lockfile, then run
+   `npm run build --prefix renderer` and `npm run generate --prefix renderer`
+   and commit `renderer/dist/` and `lib/metadata.json`. For Core, check the
+   font-size adjustment. For resvg, update the source link in
+   `THIRD-PARTY-NOTICES.md`.
+4. Run both test suites, commit, and push to `main`.
+5. Wait for the **Test** workflow to pass on that commit. Each test job builds
+   the tag zip from the checkout and renders with it before installing any npm
+   dependency. The **Committed renderer build is current** job fails if
+   `renderer/dist/` or `lib/metadata.json` differs from a fresh build.
+6. Publish a GitHub Release with a new tag `v` + `VERSION`, for example
+   `v0.2.1`, pointing at that tested commit. Package Control only needs the tag,
+   but always publish the Release: the README's manual install downloads
+   **Source code (zip)** from the latest Release. Attach no files to it. The
+   workflow runs again for the tag and fails if the tag does not match `VERSION`.
+7. Install through Package Control and smoke-test preview, autocomplete,
    light/dark selection, and an online share link. Also check the setup guide
-   by setting `node_path` to a missing file, then clearing it and choosing Retry.
-   When the release removes files (as 0.2.0 removed `runtime/` and
-   `renderer/node_modules/@resvg/resvg-js*`), upgrade over the previous release
-   and confirm those paths are gone from `Packages/Wiremark`. Package Control
-   deletes files that are not in the new archive; manual installs rely on the
-   user replacing the folder.
+   by setting `node_path` to a missing file, then clearing it and choosing
+   Retry. Package Control deletes files that are not in the new zip when it
+   upgrades; manual installs rely on the user replacing the folder.
 
-The package contains no compiled native code, so one package serves every
-platform. Tests run on Linux, macOS, and Windows, and on Linux with both the
-oldest supported Node (18) and the current LTS. The package job then installs
-locked production dependencies, checks generated metadata, builds the package,
-and renders a clean extraction with Node 18. Both the build and the smoke test
-refuse any file that is a native binary (`.node`, `.exe`, `.dll`, `.so`,
-`.dylib`, or an ELF, Mach-O, or PE header); the resvg WebAssembly module is the
-only non-text code shipped.
+### Switching from release assets (0.2.1 only)
 
-The `.no-sublime-package` marker makes Package Control extract the package,
-because Node.js reads `renderer/` from disk and cannot load files from inside a
-zipped `.sublime-package`. Component licenses ship in the package; see
+Before 0.2.1, releases attached a built `Wiremark.sublime-package`, and the
+`v0.2.0` tag's own zip does not contain the renderer. Once `repository.json` on
+`main` says `"tags": true`, Package Control installs the newest tag's zip. So
+publish the `v0.2.1` Release as soon as that change reaches `main`, and only then
+switch the default channel entry to `"tags": true`. After 0.2.1 is out, edit the
+v0.2.0 Release notes to point to the latest Release.
+
+Never move or delete a published tag. Package Control and users may already
+have installed it. If a release needs changing, bump the version and tag again.
+
+## What the checks cover
+
+The package contains no compiled native code, so one zip serves every platform.
+Tests run on Linux, macOS, and Windows, and on Linux with both the oldest
+supported Node (18) and the current LTS.
+
+`scripts/release.py smoke` refuses a zip that:
+
+- contains a native binary (`.node`, `.exe`, `.dll`, `.so`, `.dylib`, or an
+  ELF, Mach-O, or PE header). The resvg WebAssembly module is the only non-text
+  code shipped;
+- is missing a file the plugin needs, such as `.no-sublime-package` or
+  `renderer/dist/render.mjs`;
+- includes development files such as `tests/` or `renderer/node_modules/`.
+
+It then renders the examples from a clean extraction with the system Node,
+with and without `--no-liftoff`, which `lib/plugin.py` uses to retry a crashed
+render.
+
+The `.no-sublime-package` marker makes Package Control extract the package to a
+folder, because Node.js reads `renderer/` from disk and cannot load files from
+inside a zipped `.sublime-package`. Component licenses ship in the package; see
 `THIRD-PARTY-NOTICES.md`.
 
-The Package Control manifest lists `Wiremark.sublime-package` for all platforms
-(`"platforms": ["*"]`). Published assets are treated as immutable. On a retry,
-the upload helper skips byte-identical existing assets and refuses to replace a
-different asset with the same name. If a released build needs changing, bump the
-plugin version and publish a new tag rather than moving a tag or overwriting it.
+## Check locally
 
-## Build locally
-
-From the checkout, on any platform, with Node.js 18+ on `PATH`:
+From the checkout, with Node.js 18+ on `PATH`:
 
 ```sh
-npm ci --prefix renderer --omit=dev
 python3 scripts/release.py check
-python3 scripts/release.py build
-python3 scripts/release.py smoke dist/Wiremark.sublime-package
+python3 scripts/release.py archive
+python3 scripts/release.py smoke dist/Wiremark.zip
 ```
 
-Pass `--node /path/to/node` to `smoke` to test with a specific Node version.
-Build output is ignored by Git.
+`archive` zips the working tree, including uncommitted changes, the way GitHub
+zips a tag. Pass `--node /path/to/node` to `smoke` to test with a specific Node
+version. Output in `dist/` is ignored by Git.
 
-To test a release archive manually, extract its contents into a folder named
-`Wiremark` in Sublime's Packages directory. Move an existing development symlink
-out of the way first so there is only one installation. For normal users, prefer
-the Package Control installation described in the README.
+To test the zip in Sublime, extract it and move the `Wiremark` folder into
+Sublime's Packages directory. Move an existing development symlink out of the
+way first so there is only one installation.

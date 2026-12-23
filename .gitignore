@@ -3,5 +3,5 @@ __pycache__/
 *.pyc
 .DS_Store
 .test-output/
-build/
-dist/
+/build/
+/dist/
