@@ -104,3 +104,15 @@ test('subprocess entry works when launched through a symlinked directory', { ski
     rmSync(temp, { recursive: true, force: true });
   }
 });
+
+test('committed dist/render.mjs renders exactly like the source renderer', () => {
+  const request = { source: example('sign-in.wiremark'), width: 650, theme: 'dark' };
+  const child = spawnSync(process.execPath, [fileURLToPath(new URL('../dist/render.mjs', import.meta.url))], {
+    input: JSON.stringify(request), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+  });
+  assert.equal(child.status, 0, child.stderr);
+  const bundled = JSON.parse(child.stdout);
+  const source = renderPreview(request);
+  assert.equal(bundled.coreVersion, source.coreVersion);
+  assert.equal(bundled.png, source.png);
+});

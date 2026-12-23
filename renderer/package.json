@@ -8,10 +8,14 @@
   },
   "scripts": {
     "generate": "node generate-metadata.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "build": "node build.mjs"
   },
   "dependencies": {
     "@resvg/resvg-wasm": "2.6.2",
     "@wiremark/core": "0.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

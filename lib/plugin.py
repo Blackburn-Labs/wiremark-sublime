@@ -20,6 +20,8 @@ from .completions import sublime_replacements
 from .source import MAX_SOURCE_BYTES, FENCE, blocks, diagnostic_rows, share_url
 
 ROOT = Path(__file__).resolve().parent.parent
+# Committed, self-contained build of renderer/render.mjs (see renderer/build.mjs).
+RENDERER = ROOT / 'renderer/dist/render.mjs'
 MENU_ICONS = {name: base64.b64encode((ROOT / ('assets/menu-' + name + '.png')).read_bytes()).decode('ascii')
               for name in ('light', 'dark')}
 SETTINGS = 'Wiremark.sublime-settings'
@@ -345,11 +347,11 @@ def setup_guide(error, platform=None):
 def run_renderer(request, state):
     if len(request.get('source', '').encode('utf-8')) > MAX_SOURCE_BYTES:
         raise ValueError('Each diagram must be at most 100,000 UTF-8 bytes.')
-    if not (ROOT / 'renderer/node_modules/@wiremark/core').is_dir():
-        raise ValueError('Renderer dependencies are missing. In the wiremark-sublime checkout run: npm ci --prefix renderer')
+    if not RENDERER.is_file():
+        raise ValueError('The bundled renderer (renderer/dist/render.mjs) is missing. Reinstall Wiremark.')
     node = node_command()
     payload = json.dumps(request, ensure_ascii=False).encode('utf-8')
-    attempt = spawn_renderer([node, str(ROOT / 'renderer/render.mjs')], payload, state)
+    attempt = spawn_renderer([node, str(RENDERER)], payload, state)
     if attempt is None:
         return None
     returncode, output, errors = attempt
@@ -358,7 +360,7 @@ def run_renderer(request, state):
         # baseline WebAssembly compiler; retry once with it disabled.
         print('Wiremark: renderer crashed (exit code {}); retrying with --no-liftoff. {}'.format(
             returncode, errors.decode('utf-8', errors='replace').strip()[-500:]))
-        attempt = spawn_renderer([node, '--no-liftoff', str(ROOT / 'renderer/render.mjs')], payload, state)
+        attempt = spawn_renderer([node, '--no-liftoff', str(RENDERER)], payload, state)
         if attempt is None:
             return None
         returncode, output, errors = attempt

@@ -1,0 +1,83 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiremark-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  test:
+    # Package Control installs GitHub's zip of a version tag, and the package
+    # ships no compiled code. Tests run on each OS to cover Node detection, and
+    # on the oldest supported Node (18) plus current LTS. Each job also builds
+    # that zip from the checkout and renders with it.
+    name: Test (${{ matrix.runner }}, Node ${{ matrix.node }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            node: "18"
+          - runner: ubuntu-22.04
+            node: lts/*
+          - runner: macos-15
+            node: lts/*
+          - runner: windows-2022
+            node: lts/*
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Smoke test the tag zip, before any npm install
+        run: |
+          python scripts/release.py archive
+          python scripts/release.py smoke dist/Wiremark.zip
+      - name: Install locked renderer dependencies
+        run: npm ci --prefix renderer
+      - name: Test adapter and renderer
+        run: |
+          python -m unittest discover -s tests -v
+          npm test --prefix renderer
+
+  generated:
+    name: Committed renderer build is current
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "18"
+          package-manager-cache: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check a version tag matches VERSION
+        run: python scripts/release.py check
+        env:
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+      - name: Install locked renderer dependencies
+        run: npm ci --prefix renderer
+      - name: Rebuild renderer/dist and lib/metadata.json
+        run: |
+          npm run build --prefix renderer
+          npm run generate --prefix renderer
+      - name: Fail if they differ from the committed files
+        run: |
+          git status --porcelain -- renderer/dist lib/metadata.json
+          git diff --exit-code -- renderer/dist lib/metadata.json
+          test -z "$(git status --porcelain -- renderer/dist lib/metadata.json)"

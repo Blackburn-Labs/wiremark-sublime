@@ -1,17 +1,16 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { render } from '@wiremark/core';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
-import { CORE_VERSION } from './core-version.mjs';
+import { CORE_VERSION, FONTS, RESVG_WASM } from './assets.mjs';
 
 const MAX_SOURCE_BYTES = 100_000;
 const FONT_ADJUST = 1.1; // Core 0.3.0's CSS @font-face size-adjust; resvg does not apply it.
 // The WASM build has no file system access: load the engine and fonts into
 // memory once per process and hand them over as bytes.
-await initWasm(readFileSync(createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm')));
+await initWasm(readFileSync(RESVG_WASM));
 const fontBuffers = ['ComicNeue-Regular.ttf', 'ComicNeue-Bold.ttf', 'NotoSansSymbols2-Regular.ttf']
-  .map(name => readFileSync(new URL('./fonts/' + name, import.meta.url)));
+  .map(name => readFileSync(new URL(name, FONTS)));
 const font = { fontBuffers, defaultFontFamily: 'Comic Neue' };
 
 export function renderPreview({ source, width = 700, theme = 'light', zoom = 1 }) {

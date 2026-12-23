@@ -276,7 +276,7 @@ class PluginTests(unittest.TestCase):
         logged = console.call_args.args[0]
         self.assertIn('-10', logged)
         self.assertIn('Bus error: 10', logged)
-        self.assertEqual(popen.call_args_list[0].args[0][1:2], [str(plugin.ROOT / 'renderer/render.mjs')])
+        self.assertEqual(popen.call_args_list[0].args[0][1:2], [str(plugin.ROOT / 'renderer/dist/render.mjs')])
         self.assertEqual(popen.call_args_list[1].args[0][:2], ['/n/node', '--no-liftoff'])
 
     def test_reported_render_errors_and_repeated_crashes_are_not_retried_again(self):

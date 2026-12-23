@@ -1,0 +1,23 @@
+# Package Control installs GitHub's zip of a version tag, which leaves out
+# export-ignore paths. Keep development files out of installs; scripts/release.py
+# smoke checks what must and must not be in the zip.
+
+# renderer/build.mjs generates renderer/dist; GitHub collapses it in diffs.
+/renderer/dist/** linguist-generated=true
+/renderer/dist/*.wasm binary
+
+/.github export-ignore
+/tests export-ignore
+/scripts export-ignore
+/RELEASING.md export-ignore
+/REVIEW-RESPONSE.md export-ignore
+/repository.json export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/renderer/test export-ignore
+/renderer/build.mjs export-ignore
+/renderer/generate-metadata.mjs export-ignore
+/renderer/render.mjs export-ignore
+/renderer/assets.mjs export-ignore
+/renderer/core-version.mjs export-ignore
+/renderer/package-lock.json export-ignore
